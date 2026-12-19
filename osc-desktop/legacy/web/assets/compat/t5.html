@@ -1,0 +1,60 @@
+<!DOCTYPE HTML>
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=gb2312">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<title>t5</title>
+</head>
+<body bgcolor="#ffffff">
+<font face="Arial" size="2">
+<div id="out">t5 open/setRequestHeader/send 分步测试<br></div>
+</font>
+<script type="text/javascript">
+function say(s){
+  var d = document.getElementById('out');
+  if (d) { d.innerHTML = d.innerHTML + s + '<br>'; }
+}
+var ids = ['Microsoft.XMLHTTP', 'MSXML2.XMLHTTP'];
+var body = '{"path":"/","password":"","page":1,"per_page":0,"refresh":false}';
+
+for (var i = 0; i < ids.length; i++) {
+  var id = ids[i];
+  var x = null;
+  say('==== ' + id + ' ====');
+  try { x = new ActiveXObject(id); } catch (e) { say('创建失败'); continue; }
+
+  try {
+    x.open('POST', '/api/fs/list', false);
+    say('1 open 成功');
+  } catch (e1) {
+    say('1 open 失败: ' + e1.message);
+    continue;
+  }
+
+  try {
+    if (typeof x.setRequestHeader === 'undefined' || x.setRequestHeader === null) {
+      say('2 没有 setRequestHeader，跳过');
+    } else {
+      x.setRequestHeader('Content-Type', 'application/json');
+      say('2 setRequestHeader 成功');
+    }
+  } catch (e2) {
+    say('2 setRequestHeader 失败: ' + e2.message);
+  }
+
+  try {
+    x.send(body);
+    say('3 send 成功');
+  } catch (e3) {
+    say('3 send 失败: ' + e3.message);
+    continue;
+  }
+
+  try {
+    say('4 status=' + x.status + ' 长度=' + (x.responseText ? x.responseText.length : -1));
+    say('5 前 120 字: ' + (x.responseText ? x.responseText.substring(0, 120) : ''));
+  } catch (e4) {
+    say('4 读取响应失败: ' + e4.message);
+  }
+}
+say('测试结束');
+</script>
+</body></html>

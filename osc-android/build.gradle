@@ -1,0 +1,23 @@
+// OpenStarCloud Android —— 顶层构建脚本
+// AGP 走阿里云镜像；maven.google.com 在本机不可达，但 dl.google.com/dl/android/maven2 可达。
+buildscript {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://dl.google.com/dl/android/maven2' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.2.2'
+    }
+}
+
+allprojects {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://dl.google.com/dl/android/maven2' }
+        mavenCentral()
+    }
+}

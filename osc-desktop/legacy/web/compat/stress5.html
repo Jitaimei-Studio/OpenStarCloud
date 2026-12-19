@@ -1,0 +1,234 @@
+﻿<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<title>stress5 compat 渲染压测 v1.1.36</title>
+<link rel="stylesheet" type="text/css" href="compat.css?v=1.1.36">
+<script type="text/javascript">var OSC_MODE = 'index';</script>
+</head>
+<body>
+
+<div id="page">
+
+<div class="topbar" id="topbar">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="left">
+      <span class="brand"><img src="../assets/icons/osc-icon-32.png" alt="" style="width:22px;height:22px;vertical-align:-5px;margin-right:6px;border-radius:5px">OpenStarCloud</span>
+      <span class="hdr-site">stress5 · compat.js 渲染路径(deleteRow 清行) · 100 次</span>
+    </td>
+    <td align="right" class="hdr-r">
+      <a href="index.html">电脑版</a>
+      <span class="sep">|</span>
+      <a href="stress3.html">stress3</a>
+      <span class="sep">|</span>
+      <a href="stress4.html">stress4</a>
+      <span class="sep">|</span>
+      <a href="stress2.html">stress2</a>
+    </td>
+  </tr>
+</table>
+</div>
+
+<div id="stressOut" style="margin:6px 10px;padding:6px 8px;border:1px solid #c3cedb;background-color:#f7f9fb;color:#33475b;font-size:12px;">压测未开始</div>
+
+<div id="stressErr" style="display:none;margin:6px 10px;padding:6px 8px;border:1px solid #c98b8b;background-color:#fdf0f0;color:#8a2b2b;font-size:12px;"></div>
+
+<div class="crumb" id="crumb">当前: /</div>
+<div class="msg" id="msg" style="display:none"></div>
+<div class="status" id="status">正在初始化</div>
+
+<table class="card" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="card-in">
+      <table class="filetbl" id="fileTable" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <thead>
+          <tr>
+            <th class="c-name" align="left">名称</th>
+            <th class="c-size" align="right">大小</th>
+            <th class="c-time" align="right">时间</th>
+          </tr>
+        </thead>
+        <tbody id="fileBody">
+          <tr><td colspan="3" class="empty">正在加载</td></tr>
+        </tbody>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<div class="pager" id="pager">共 0 项</div>
+
+<div class="note" id="siteHeader" style="display:none">
+  <div id="siteHeaderText" class="md"></div>
+</div>
+
+<div class="note" id="readme" style="display:none">
+  <div id="readmeText" class="md"></div>
+</div>
+
+<div class="aboutbar">
+  <a class="btn" id="btnAbout" href="#" title="关于本页" onclick="return OSC.toggleAbout();">关于</a>
+</div>
+
+<div class="aboutbox" id="aboutBox" style="display:none"></div>
+
+<div class="foot">
+  <span id="footStat">共 0 项 · 当前: /</span>
+  <br>
+  <span id="transportNote">传输通道: 未使用</span>
+  <span id="channelInfo">通道: 检测中</span>
+</div>
+
+</div>
+
+<script type="text/javascript" src="compat.js?v=1.1.36"></script>
+<script type="text/javascript">
+var STRESS_TOTAL = 100;
+var STRESS_GAP = 300;
+var STRESS_SUB = '/2024级新九年级';
+
+var stressCount = 0;
+var stressInSub = false;
+var stressDone = false;
+var stressStart = 0;
+var stressStartNodes = -1;
+var stressLine = null;
+
+function hasParam(q, name) {
+  var s = q.charAt(0) === '?' ? q.substring(1) : q;
+  var parts = s.split('&');
+  var i;
+  for (i = 0; i < parts.length; i++) {
+    if (parts[i] === name + '=1') {
+      return true;
+    }
+  }
+  return false;
+}
+
+(function () {
+  var q = String(location.search ? location.search : '');
+  var extra = q.charAt(0) === '?' ? q.substring(1) : q;
+  var add = '';
+  if (!hasParam(q, 'noajax')) {
+    add = add + 'noajax=1&';
+  }
+  if (!hasParam(q, 'nomd')) {
+    add = add + 'nomd=1&';
+  }
+  if (!hasParam(q, 'nocrumb')) {
+    add = add + 'nocrumb=1&';
+  }
+  if (add !== '') {
+    if (add.charAt(add.length - 1) === '&') {
+      add = add.substring(0, add.length - 1);
+    }
+    location.replace('stress5.html?' + (extra !== '' ? extra + '&' : '') + add);
+    return;
+  }
+})();
+
+function flags() {
+  var sw = {};
+  var out = '';
+  if (window.OSC && OSC.switches) {
+    sw = OSC.switches();
+  }
+  if (sw.noajax === true) { out = out + 'noajax=1 '; }
+  if (sw.nomd === true) { out = out + 'nomd=1 '; }
+  if (sw.nocrumb === true) { out = out + 'nocrumb=1 '; }
+  if (sw.nostatus === true) { out = out + 'nostatus=1 '; }
+  if (sw.notdattr === true) { out = out + 'notdattr=1 '; }
+  if (sw.low === true) { out = out + 'low=1 '; }
+  return out;
+}
+
+function setLine(text) {
+  if (stressLine && stressLine.firstChild) {
+    stressLine.firstChild.nodeValue = text;
+  }
+}
+
+function countNodesOnce() {
+  var els = document.getElementsByTagName ? document.getElementsByTagName('*') : null;
+  if (els) {
+    return els.length;
+  }
+  if (document.all) {
+    return document.all.length;
+  }
+  return -1;
+}
+
+function showErr(text) {
+  var box = document.getElementById('stressErr');
+  if (box) {
+    box.style.display = '';
+    box.innerHTML = text;
+  }
+}
+
+function stressStep() {
+  if (stressDone) {
+    return;
+  }
+  if (stressCount >= STRESS_TOTAL) {
+    stressDone = true;
+    var endMs = (new Date()).getTime();
+    var nodes = countNodesOnce();
+    setLine('DONE | 次数 ' + stressCount + '/' + STRESS_TOTAL +
+      ' | 元素数 ' + nodes + ' (开始 ' + stressStartNodes + ')' +
+      ' | 耗时 ' + (endMs - stressStart) + 'ms' +
+      ' | 最后步骤 ' + (OSC.lastStep ? OSC.lastStep() : '?'));
+    document.title = 'stress5 done v1.1.36';
+    return;
+  }
+  stressCount++;
+  if (stressInSub) {
+    OSC.goDir('/');
+  } else {
+    OSC.goDir(STRESS_SUB);
+  }
+  stressInSub = !stressInSub;
+  setLine('次数 ' + stressCount + '/' + STRESS_TOTAL + ' · ' + flags());
+  setTimeout(stressStep, STRESS_GAP);
+}
+
+function stressWait() {
+  var rows = 0;
+  var tb = document.getElementById('fileBody');
+  if (tb && tb.rows) {
+    rows = tb.rows.length;
+  }
+  if (window.OSC && rows > 1) {
+    stressStart = (new Date()).getTime();
+    stressStartNodes = countNodesOnce();
+    setLine('BASE | 次数 0/' + STRESS_TOTAL + ' | 元素数 ' + stressStartNodes + ' · ' + flags());
+    setTimeout(stressStep, STRESS_GAP);
+    return;
+  }
+  setTimeout(stressWait, 300);
+}
+
+(function () {
+  var prev = window.onerror;
+  window.onerror = function (msg, url, line) {
+    showErr('stress5 出错: ' + msg + ' (行 ' + line + ') | 已执行 ' + stressCount +
+      ' 次 | lastStep ' + (window.OSC && OSC.lastStep ? OSC.lastStep() : '?'));
+    if (prev) {
+      prev(msg, url, line);
+    }
+    return true;
+  };
+  stressLine = document.getElementById('stressOut');
+  setTimeout(stressWait, 400);
+})();
+</script>
+
+</body>
+</html>
+
+

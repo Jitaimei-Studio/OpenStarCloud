@@ -1,0 +1,7 @@
+#!/bin/sh
+# OpenStarCloud Desktop -- prerm
+# Nothing to stop here: the server runs as the invoking user, and user data
+# (${XDG_DATA_HOME:-$HOME/.local/share}/openstarcloud) must survive removal.
+set -e
+
+exit 0

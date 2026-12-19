@@ -1,0 +1,62 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<title>OpenStarCloud 极简压测 v1.1.36</title>
+</head>
+<body bgcolor="#ffffff">
+
+<h3 style="margin:10px;font-family:arial;font-size:16px;">极简压测：只改一行文字</h3>
+
+<p style="margin:10px;font-family:arial;font-size:13px;">
+本页<strong>不加载 compat.js</strong>、不建表格、不发请求、不读 hash、不改标题，
+只用 <code>setTimeout</code> 循环 100 次，每次改一个文本节点。
+如果这一页也崩，说明问题在定时器链或 IE5 本身，与渲染无关。
+</p>
+
+<p style="margin:10px;font-family:arial;font-size:13px;">总次数: 100 &middot; 间隔: 300ms</p>
+
+<div id="line" style="margin:10px;padding:8px;border:1px solid #999999;background-color:#f2f2f2;font-family:arial;font-size:13px;">未开始</div>
+
+<script type="text/javascript">
+var TOTAL = 100;
+var GAP = 300;
+var count = 0;
+var startMs = 0;
+var lineEl = null;
+var lineNode = null;
+
+function setLine(text) {
+  if (lineNode) {
+    lineNode.nodeValue = text;
+  }
+}
+
+function step() {
+  if (count >= TOTAL) {
+    var endMs = (new Date()).getTime();
+    setLine('DONE ' + count + '/' + TOTAL + ' | 耗时 ' + (endMs - startMs) + 'ms' +
+      ' | 元素数 ' + (document.getElementsByTagName ? document.getElementsByTagName('*').length : -1));
+    return;
+  }
+  count++;
+  setLine('次数 ' + count + '/' + TOTAL);
+  setTimeout(step, GAP);
+}
+
+function boot() {
+  lineEl = document.getElementById('line');
+  if (lineEl && lineEl.firstChild) {
+    lineNode = lineEl.firstChild;
+  }
+  startMs = (new Date()).getTime();
+  step();
+}
+
+setTimeout(boot, 300);
+</script>
+
+</body>
+</html>

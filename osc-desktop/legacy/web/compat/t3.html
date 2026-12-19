@@ -1,0 +1,28 @@
+<!DOCTYPE HTML>
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=gb2312">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<title>t3</title>
+</head>
+<body bgcolor="#ffffff">
+<font face="Arial" size="2">
+<div id="out">t3 ActiveX 探测页面<br></div>
+</font>
+<script type="text/javascript">
+function say(s){
+  var d = document.getElementById('out');
+  if (d) { d.innerHTML = d.innerHTML + s + '<br>'; }
+}
+var ids = ['Microsoft.XMLHTTP', 'MSXML2.XMLHTTP', 'MSXML2.XMLHTTP.3.0', 'MSXML2.XMLHTTP.6.0'];
+for (var i = 0; i < ids.length; i++) {
+  var x = null;
+  try {
+    x = new ActiveXObject(ids[i]);
+    say('创建成功: ' + ids[i] + ' | open: ' + (typeof x.open) + ' | send: ' + (typeof x.send));
+  } catch (e) {
+    say('创建失败: ' + ids[i]);
+  }
+  x = null;
+}
+say('探测结束');
+</script>
+</body></html>

@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#0b0f16">
+<meta name="application-name" content="OpenStarCloud">
+<meta name="apple-mobile-web-app-title" content="OpenStarCloud">
+<title>OpenStarCloud</title>
+<script>
+/* 首启检测：在 body 解析前同步确认是否需要初始化，避免主界面闪现。
+ * 失败（网络/接口不存在）时按“已初始化”处理，不让可用站点被锁死在向导里。 */
+(function () {
+  var pending = false;
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/setup/status', false);
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.send(null);
+    if (xhr.status >= 200 && xhr.status < 300) {
+      var body = JSON.parse(xhr.responseText);
+      pending = !!(body && body.data && body.data.needs_setup === true);
+    }
+  } catch (e) {
+    pending = false;
+  }
+  window.__OSC_SETUP_PENDING__ = pending;
+  if (pending) {
+    document.documentElement.className += ' setup-pending';
+  }
+})();
+</script>
+<script>
+var COMPAT_ENTRY = window.OSC_COMPAT_ENTRY || '/compat/entry.html';
+window.COMPAT_ENTRY = COMPAT_ENTRY;
+window.__OSC_ERRORS__ = [];
+window.onerror = function (message, source, line, column, error) {
+  window.__OSC_ERRORS__.push(String(message) + ' @' + String(line || 0));
+  return false;
+};
+(function () {
+  var ua = navigator.userAgent || '';
+  var chromeMatch = /Chrome\/(\d+)/.exec(ua);
+  var androidMatch = /Android\s+([\d.]+)/.exec(ua);
+  var chromeMajor = chromeMatch ? Number(chromeMatch[1]) : 0;
+  var androidMajor = androidMatch ? parseInt(androidMatch[1], 10) : 0;
+  var cssLegacy = false;
+  var legacy;
+  try {
+    if (!window.CSS || typeof window.CSS.supports !== 'function') {
+      cssLegacy = true;
+    }
+  } catch (cssError) {
+    cssLegacy = true;
+  }
+  try {
+    if (!window.getComputedStyle || !window.getComputedStyle(document.documentElement).backgroundImage) {
+      cssLegacy = true;
+    }
+  } catch (styleError) {
+    cssLegacy = true;
+  }
+  legacy = (window.innerWidth && window.innerWidth < 480) ||
+    (chromeMajor > 0 && chromeMajor < 45) ||
+    (androidMajor > 0 && androidMajor < 5) ||
+    cssLegacy;
+  window.__OSC_CSS_LEGACY__ = cssLegacy;
+  if (legacy) {
+    document.documentElement.className += ' legacy-ui';
+  }
+})();
+(function () {
+  var supported = true;
+  var probeKey = '__openstarcloud_cap_probe__';
+
+  function hasLocalStorage() {
+    try {
+      window.localStorage.setItem(probeKey, '1');
+      var value = window.localStorage.getItem(probeKey);
+      window.localStorage.removeItem(probeKey);
+      return value === '1';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function installModernFallbacks() {
+    var shims = [];
+    if (typeof Object.assign !== 'function') {
+      Object.assign = function (target) {
+        var i;
+        var key;
+        if (target === null || typeof target === 'undefined') {
+          throw new TypeError('Cannot convert undefined or null to object');
+        }
+        for (i = 1; i < arguments.length; i++) {
+          if (arguments[i] === null || typeof arguments[i] === 'undefined') {
+            continue;
+          }
+          for (key in arguments[i]) {
+            if (Object.prototype.hasOwnProperty.call(arguments[i], key)) {
+              target[key] = arguments[i][key];
+            }
+          }
+        }
+        return target;
+      };
+      shims.push('Object.assign');
+    }
+    if (typeof String.prototype.startsWith !== 'function') {
+      String.prototype.startsWith = function (search, position) {
+        var start = Number(position) || 0;
+        return this.substr(start, String(search).length) === String(search);
+      };
+      shims.push('String.prototype.startsWith');
+    }
+    if (typeof Array.from !== 'function') {
+      Array.from = function (input) {
+        var result = [];
+        var length;
+        var i;
+        if (input === null || typeof input === 'undefined') {
+          return result;
+        }
+        length = Number(input.length);
+        if (isFinite(length) && length > 0) {
+          for (i = 0; i < length; i++) {
+            result.push(input[i]);
+          }
+        }
+        return result;
+      };
+      shims.push('Array.from');
+    }
+    if (window.Element && typeof Element.prototype.closest !== 'function') {
+      Element.prototype.closest = function (selector) {
+        var node = this;
+        var matches = node.matches || node.webkitMatchesSelector || node.msMatchesSelector;
+        while (node && node.nodeType === 1) {
+          if (matches && matches.call(node, selector)) {
+            return node;
+          }
+          node = node.parentNode;
+        }
+        return null;
+      };
+      shims.push('Element.prototype.closest');
+    }
+    if (typeof window['fetch'] !== 'function') {
+      window['fetch'] = function (url, options) {
+        var xhr = new XMLHttpRequest();
+        var thenHandlers = [];
+        var catchHandlers = [];
+        var started = false;
+        var settled = false;
+        var payload = null;
+        var failure = null;
+        var headers = options && options.headers ? options.headers : null;
+        var key;
+
+        function dispatch() {
+          var i;
+          if (settled) {
+            return;
+          }
+          settled = true;
+          if (failure) {
+            for (i = 0; i < catchHandlers.length; i++) {
+              catchHandlers[i](failure);
+            }
+          } else {
+            for (i = 0; i < thenHandlers.length; i++) {
+              thenHandlers[i](payload);
+            }
+          }
+        }
+
+        function start() {
+          if (started) {
+            return;
+          }
+          started = true;
+          try {
+            xhr.open((options && options.method) || 'GET', url, true);
+            if (headers) {
+              for (key in headers) {
+                if (Object.prototype.hasOwnProperty.call(headers, key)) {
+                  xhr.setRequestHeader(key, headers[key]);
+                }
+              }
+            }
+            xhr.onreadystatechange = function () {
+              if (xhr.readyState !== 4) {
+                return;
+              }
+              if (xhr.status >= 200 && xhr.status < 300) {
+                payload = {
+                  ok: true,
+                  status: xhr.status,
+                  statusText: xhr.statusText,
+                  text: function () { return xhr.responseText; },
+                  json: function () { return JSON.parse(xhr.responseText); }
+                };
+              } else {
+                failure = new Error('HTTP ' + xhr.status);
+              }
+              dispatch();
+            };
+            xhr.onerror = function () {
+              failure = new Error('Network error');
+              dispatch();
+            };
+            xhr.send(options && options.body ? options.body : null);
+          } catch (error) {
+            failure = error;
+            dispatch();
+          }
+        }
+
+        var thenable = {
+          then: function (onFulfilled, onRejected) {
+            if (typeof onFulfilled === 'function') {
+              thenHandlers.push(onFulfilled);
+            }
+            if (typeof onRejected === 'function') {
+              catchHandlers.push(onRejected);
+            }
+            start();
+            return thenable;
+          },
+          'catch': function (onRejected) {
+            if (typeof onRejected === 'function') {
+              catchHandlers.push(onRejected);
+            }
+            start();
+            return thenable;
+          }
+        };
+        return thenable;
+      };
+      shims.push('fetch');
+    }
+    window.__OSC_LEGACY_SHIMS__ = shims;
+  }
+
+  if (!hasLocalStorage()) {
+    supported = false;
+  }
+  if (typeof window.JSON === 'undefined' ||
+      typeof window.JSON.parse !== 'function' ||
+      typeof window.JSON.stringify !== 'function') {
+    supported = false;
+  }
+  if (typeof window.addEventListener !== 'function' ||
+      typeof window.XMLHttpRequest === 'undefined') {
+    supported = false;
+  }
+  if (typeof document.querySelector !== 'function') {
+    supported = false;
+  }
+  if (typeof Array.prototype.forEach !== 'function' ||
+      typeof Object.keys !== 'function') {
+    supported = false;
+  }
+
+  if (supported) {
+    installModernFallbacks();
+  }
+
+  if (typeof window['fetch'] !== 'function' ||
+      typeof Object.assign !== 'function' ||
+      typeof String.prototype.startsWith !== 'function' ||
+      typeof Array.from !== 'function' ||
+      typeof window.Element === 'undefined' ||
+      typeof Element.prototype.closest !== 'function') {
+    supported = false;
+  }
+
+  if (!supported) {
+    window.__OSC_UNSUPPORTED__ = true;
+    window.location.replace(COMPAT_ENTRY);
+  }
+})();
+</script>
+<link id="favicon" rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="style.css?v=1.1.34">
+</head>
+<body class="dark">
+<div class="app">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-main">
+        <a class="brand" id="brand-home" href="#/" aria-label="OpenStarCloud 首页">
+          <span class="brand-mark" id="brand-mark" aria-hidden="true">
+            <img class="brand-fallback" id="brand-fallback" src="assets/icons/osc-icon-64.png" alt="">
+            <img class="brand-favicon is-hidden" id="brand-favicon" alt="">
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">OpenStarCloud</span>
+            <span class="brand-sub" id="site-sub">轻量文件浏览</span>
+          </span>
+        </a>
+        <form class="topbar-search" id="topbar-search" role="search">
+          <input id="global-search-input" type="search" placeholder="搜索文件" aria-label="搜索文件">
+          <button type="submit" id="global-search-submit" aria-label="搜索">搜索</button>
+        </form>
+        <button class="topbar-search-toggle icon-btn" id="topbar-search-toggle" type="button" aria-label="打开搜索">🔍</button>
+        <div class="top-actions">
+          <button class="icon-btn icon-text-btn compat-btn" id="compat-btn" type="button" title="兼容模式" aria-label="兼容模式"><span class="ico" id="compat-icon" aria-hidden="true"></span><span class="txt">兼容模式</span></button>
+          <button class="icon-btn icon-text-btn" id="theme-btn" type="button" title="切换明暗主题" aria-label="切换明暗主题"><span class="ico" id="theme-icon" aria-hidden="true"></span><span class="txt" id="theme-text">夜间</span></button>
+          <button class="btn context-btn is-hidden" id="context-btn" type="button" title="进入管理后台" aria-label="进入管理后台">管理</button>
+        </div>
+      </div>
+      <div class="custom-site-header" id="custom-site-header"></div>
+      <nav class="topnav" id="topnav" aria-label="主导航">
+        <button class="nav-link active" id="nav-files" type="button">文件</button>
+        <button class="nav-link nav-admin-label is-hidden" id="nav-admin" type="button">管理后台</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="alert" id="error-box" role="alert">
+      <span class="alert-icon" aria-hidden="true">⚠️</span>
+      <span class="alert-text" id="error-text"></span>
+      <button class="alert-action is-hidden" id="error-action" type="button">去登录</button>
+      <button class="alert-close" id="error-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+  </div>
+
+  <main class="container main" id="main-area">
+    <!-- 文件浏览 -->
+    <div id="browser-view">
+      <!-- 站点说明：列表卡片之上的顶部区域，默认展开，可收起 -->
+      <section class="md-panel md-header-panel is-hidden" id="header-panel" aria-label="站点说明">
+        <button class="md-toggle" id="header-toggle" type="button" aria-expanded="true" aria-controls="header-body">
+          <span class="md-toggle-title">站点说明</span>
+          <span class="md-toggle-action" id="header-toggle-icon" aria-hidden="true">收起</span>
+        </button>
+        <div class="md-body md-readme-body" id="header-body"></div>
+      </section>
+
+      <section class="panel browser-panel" aria-label="文件浏览器">
+        <div class="pathbar">
+          <button class="btn btn-square" id="back-btn" type="button" title="返回上一级" aria-label="返回上一级">←</button>
+          <div class="crumbs" id="crumbs" aria-label="当前路径"></div>
+          <div class="pathbar-right">
+            <span class="item-count" id="item-count"></span>
+            <button class="btn btn-ghost btn-refresh icon-text-btn" id="refresh-btn" type="button"><span class="ico" id="refresh-icon" aria-hidden="true"></span><span class="txt">刷新</span></button>
+          </div>
+        </div>
+
+        <div class="actionbar" id="actionbar">
+          <button class="btn btn-action icon-text-btn" id="btn-download" type="button"><span class="ico" id="download-icon" aria-hidden="true"></span><span class="txt" id="download-text">下载</span></button>
+          <button class="btn btn-action icon-text-btn tiny-only" id="tiny-refresh" type="button"><span class="ico" id="tiny-refresh-icon" aria-hidden="true"></span><span class="txt">刷新</span></button>
+          <span class="write-actions" id="write-actions"></span>
+          <span class="action-spacer"></span>
+          <select class="mini-select" id="sort-select" aria-label="排序方式">
+            <option value="name">名称</option>
+            <option value="size">大小</option>
+            <option value="modified">时间</option>
+            <option value="type">类型</option>
+          </select>
+          <select class="mini-select" id="sort-order" aria-label="排序方向">
+            <option value="asc">升序</option>
+            <option value="desc">降序</option>
+          </select>
+          <select class="mini-select legacy-sort" id="sort-legacy" aria-label="排序">
+            <option value="name_asc">名称 ↑</option>
+            <option value="name_desc">名称 ↓</option>
+            <option value="size_asc">大小 ↑</option>
+            <option value="size_desc">大小 ↓</option>
+            <option value="modified_asc">时间 ↑</option>
+            <option value="modified_desc">时间 ↓</option>
+            <option value="type_asc">类型 ↑</option>
+            <option value="type_desc">类型 ↓</option>
+          </select>
+          <input class="filter-input" id="filter-input" type="text" placeholder="筛选当前目录" aria-label="筛选当前目录">
+          <button class="btn btn-icon icon-text-btn" id="search-btn" type="button" title="搜索" aria-label="搜索"><span class="ico" id="search-icon" aria-hidden="true"></span><span class="txt">搜索</span></button>
+          <button class="btn btn-icon icon-text-btn" id="view-toggle" type="button" title="切换网格/列表" aria-label="切换网格或列表"><span class="ico" id="view-icon" aria-hidden="true"></span><span class="txt" id="view-text">网格</span></button>
+        </div>
+
+        <div class="selection-bar is-hidden" id="selection-bar">
+          <span id="selection-info">未选择文件</span>
+          <button class="btn btn-ghost is-hidden" id="sel-download" type="button">下载</button>
+          <button class="btn btn-ghost is-hidden" id="sel-move" type="button">移动</button>
+          <button class="btn btn-ghost is-hidden" id="sel-copy" type="button">复制</button>
+          <button class="btn btn-ghost is-hidden" id="sel-delete" type="button">删除</button>
+          <button class="btn btn-ghost is-hidden" id="select-exit" type="button">退出选择</button>
+          <button class="link-inline" id="select-clear" type="button">清除选择</button>
+        </div>
+
+        <div class="search-banner is-hidden" id="search-banner">
+          <span id="search-summary"></span>
+          <button class="link-inline" id="search-clear" type="button">返回当前目录</button>
+        </div>
+
+        <div class="list-head" id="list-head" aria-hidden="true">
+          <label class="check-cell"><input id="select-all" type="checkbox" aria-label="全选"></label>
+          <span class="col-name">名称</span>
+          <span class="col-size">大小</span>
+          <span class="col-mod">修改时间</span>
+          <span class="col-action"></span>
+        </div>
+
+        <div class="file-list" id="file-list" aria-live="polite"></div>
+      </section>
+
+      <section class="md-panel md-readme-panel is-hidden" id="readme-panel" aria-label="目录说明">
+        <button class="md-toggle" id="readme-toggle" type="button" aria-expanded="true" aria-controls="readme-body">
+          <span class="md-toggle-title">说明</span>
+          <span class="md-toggle-action" id="readme-toggle-icon" aria-hidden="true">收起</span>
+        </button>
+        <div class="md-body md-readme-body" id="readme-body"></div>
+      </section>
+
+      <div class="session-entry">
+        <button class="session-link" id="about-btn" type="button">关于</button>
+        <button class="session-link footer-lang" id="footer-lang-toggle" type="button">中文 / English</button>
+        <button class="session-link" id="login-btn" type="button">登录</button>
+      </div>
+
+      <!-- 左下角文件操作 FAB（随文件浏览视图切换显隐） -->
+      <div class="fab-overlay is-hidden" id="fab-overlay"></div>
+      <div class="file-fab" id="file-fab">
+        <button class="fab-toggle" id="fab-toggle" type="button" aria-expanded="false" aria-label="文件操作"><span class="fab-plus">+</span></button>
+        <div class="fab-panel is-hidden" id="fab-panel">
+          <div class="fab-actions" id="fab-actions"></div>
+          <div class="fab-divider"></div>
+          <div class="fab-sort" id="fab-sort"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 单文件页 -->
+    <div id="file-view" class="is-hidden">
+      <section class="panel file-page" id="file-page">
+        <div class="pathbar">
+          <button class="btn btn-square" id="file-back-btn" type="button" title="返回目录" aria-label="返回目录">←</button>
+          <div class="crumbs" id="file-crumbs"></div>
+          <div class="pathbar-right">
+            <button class="btn btn-ghost" id="file-copy-btn" type="button">复制链接</button>
+          </div>
+        </div>
+        <div class="file-page-body" id="file-page-body" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- 搜索结果页 -->
+    <div id="search-view" class="is-hidden">
+      <section class="panel search-page-panel">
+        <div class="search-page-head">
+          <h2 id="search-page-title">搜索</h2>
+          <span class="search-page-summary" id="search-page-summary"></span>
+        </div>
+        <div id="search-results" class="search-results" aria-live="polite"></div>
+        <div class="search-load-more-wrap">
+          <button class="btn btn-ghost is-hidden" id="search-load-more" type="button">加载更多</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 管理后台 -->
+    <div id="admin-view" class="is-hidden">
+      <div class="admin-shell">
+        <aside class="admin-side panel">
+          <button class="btn btn-ghost admin-logout-head" id="admin-logout-head" type="button">退出登录</button>
+          <div class="admin-side-head">
+            <span class="admin-side-kicker">OPENSTARCLOUD</span>
+            <span class="admin-side-title">管理后台</span>
+          </div>
+          <nav class="admin-menu" id="admin-menu" aria-label="管理菜单"></nav>
+          <div class="admin-side-foot">
+            <span id="admin-user">-</span>
+          </div>
+        </aside>
+        <section class="admin-content panel" id="admin-content" aria-live="polite"></section>
+      </div>
+    </div>
+
+    <!-- 分享访问 -->
+    <div id="share-view" class="is-hidden">
+      <section class="panel share-panel" id="share-panel"></section>
+    </div>
+
+    <footer class="footer">
+      <div class="custom-site-footer" id="custom-site-footer"></div>
+      <span>OpenStarCloud</span>
+      <span class="footer-dot">·</span>
+      <span>纯 ES5 / 无构建 / 无外部依赖</span>
+      <span class="footer-dot">·</span>
+      <a class="footer-link" id="compat-link" href="/compat/entry.html">切换兼容模式</a>
+      <div class="footer-credit">© 2026 <a href="https://jitaimei.top" target="_blank" rel="noopener">Jitaimei Studio</a> · OpenStarCloud</div>
+    </footer>
+  </main>
+</div>
+
+<div class="drop-overlay is-hidden" id="drop-overlay">
+  <div class="drop-card">
+    <span class="drop-icon">⬆</span>
+    <span class="drop-title">松开即可上传</span>
+    <span class="drop-sub" id="drop-sub">上传到当前目录</span>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 站点公告：来自 /api/public/settings 的 announcement -->
+<div class="announcement-card" id="announcement-card" role="dialog" aria-label="站点公告" aria-hidden="true">
+  <div class="announcement-head">
+    <span class="announcement-title">站点公告</span>
+    <button class="announcement-min" id="announcement-min" type="button" aria-label="最小化公告">−</button>
+    <button class="announcement-close" id="announcement-close" type="button" aria-label="关闭公告">×</button>
+  </div>
+  <div class="announcement-body" id="announcement-text"></div>
+</div>
+<button class="announcement-mini" id="announcement-mini" type="button" aria-label="展开公告"><span class="announcement-mini-text">公告</span><span class="announcement-dot" aria-hidden="true"></span></button>
+
+<!-- 通用弹层：表单、确认、预览都复用它 -->
+<div class="modal" id="action-modal" aria-hidden="true">
+  <div class="modal-dialog action-dialog modal-panel" id="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-title">
+    <button class="modal-close" id="action-close" type="button" aria-label="关闭">×</button>
+    <h2 class="action-title" id="action-title"></h2>
+    <div class="action-body" id="action-body"></div>
+    <div class="form-error" id="action-error"></div>
+    <div class="action-footer" id="action-footer">
+      <button class="btn btn-ghost" id="action-cancel" type="button">取消</button>
+      <button class="btn btn-primary" id="action-confirm" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录 -->
+<div class="modal" id="login-modal" aria-hidden="true">
+  <div class="modal-dialog modal-panel" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <button class="modal-close" id="login-close" type="button" aria-label="关闭登录框">×</button>
+    <div class="login-mark" aria-hidden="true">☁</div>
+    <h2 class="login-title" id="login-title">登录 OpenStarCloud</h2>
+    <p class="login-sub">登录后可访问私有目录和需要权限的内容；部分站点允许游客直接浏览。</p>
+    <form class="login-form" id="login-form" method="post" action="/api/auth/login" autocomplete="on" novalidate>
+      <label class="field-label" for="login-username">用户名</label>
+      <input class="field" id="login-username" name="username" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="请输入用户名">
+      <label class="field-label" for="login-password">密码</label>
+      <input class="field" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码">
+      <label class="remember-row"><input id="login-remember" name="remember" type="checkbox" autocomplete="on" checked>记住登录状态（关闭后仅本次会话有效）</label>
+      <div class="otp-row is-hidden" id="otp-row">
+        <label class="field-label" for="login-otp">两步验证码（如已开启）</label>
+        <input class="field" id="login-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位动态验证码">
+      </div>
+      <div class="form-error" id="login-error"></div>
+      <button class="btn btn-primary btn-block" id="login-submit" type="submit">登录</button>
+    </form>
+    <button class="link-btn" id="guest-btn" type="button">先以游客身份浏览</button>
+  </div>
+</div>
+
+<!-- 关于 -->
+<div class="modal" id="about-modal" aria-hidden="true">
+  <div class="modal-dialog about-dialog modal-panel" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <button class="modal-close" id="about-close" type="button" aria-label="关闭关于窗口">×</button>
+    <div class="about-hero">
+      <span class="about-brand-mark" aria-hidden="true">☁</span>
+      <div class="about-hero-text">
+        <div class="about-title-row">
+          <h2 class="about-title" id="about-title">OpenStarCloud</h2>
+          <span class="about-version-pill" id="about-version">—</span>
+        </div>
+        <p class="about-sub">OpenList 前端替代实现</p>
+      </div>
+    </div>
+    <p class="about-credit">由 <a href="https://jitaimei.top" target="_blank" rel="noopener">Jitaimei Studio</a> 开发维护</p>
+    <div class="about-info-list">
+      <div class="about-info-row">
+        <span class="about-card-label">当前站点</span>
+        <span class="about-card-value" id="about-site">-</span>
+      </div>
+      <div class="about-info-row">
+        <span class="about-card-label">后端 / 前端</span>
+        <span class="about-card-value" id="about-backend">同源 API</span>
+      </div>
+      <div class="about-info-row">
+        <span class="about-card-label">版本</span>
+        <span class="about-card-value" id="about-version-card">—</span>
+      </div>
+      <div class="about-info-row">
+        <span class="about-card-label">构建时间</span>
+        <span class="about-card-value" id="about-build">—</span>
+      </div>
+    </div>
+    <div class="about-actions">
+      <a class="btn btn-primary about-action-primary" id="about-home" href="https://jitaimei.top" target="_blank" rel="noopener">访问官网</a>
+      <button class="btn btn-ghost about-action-secondary" id="about-compat" type="button">切换兼容模式</button>
+    </div>
+    <p class="about-foot">© 2026 <a href="https://jitaimei.top" target="_blank" rel="noopener">Jitaimei Studio</a> · OpenStarCloud · <a href="#" id="about-github">GitHub #</a></p>
+  </div>
+</div>
+
+<script src="vendor/highlight/highlight.min.js"></script>
+<script src="vendor/highlight/languages/python.min.js"></script>
+<script src="vendor/highlight/languages/go.min.js"></script>
+<script src="vendor/highlight/languages/javascript.min.js"></script>
+<script src="vendor/highlight/languages/typescript.min.js"></script>
+<script src="vendor/highlight/languages/json.min.js"></script>
+<script src="vendor/highlight/languages/css.min.js"></script>
+<script src="vendor/highlight/languages/xml.min.js"></script>
+<script src="vendor/highlight/languages/bash.min.js"></script>
+<script src="vendor/highlight/languages/dos.min.js"></script>
+<script src="vendor/highlight/languages/powershell.min.js"></script>
+<script src="vendor/highlight/languages/yaml.min.js"></script>
+<script src="vendor/highlight/languages/ini.min.js"></script>
+<script src="vendor/highlight/languages/sql.min.js"></script>
+<script src="vendor/highlight/languages/c.min.js"></script>
+<script src="vendor/highlight/languages/cpp.min.js"></script>
+<script src="vendor/highlight/languages/rust.min.js"></script>
+<script src="vendor/highlight/languages/java.min.js"></script>
+<script src="vendor/highlight/languages/markdown.min.js"></script>
+<script src="app.js?v=1.1.34"></script>
+<script src="labels.js?v=1.1.34"></script>
+<script src="admin.js?v=1.1.34"></script>
+<script>
+(function () {
+  var token = '';
+  var errors = window.__OSC_ERRORS__ || [];
+  var i;
+  var node;
+  var box;
+
+  /* app.js 没执行（.js MIME 类型不对 / 缓存 / 404）时给出明确提示，不要只剩空壳 */
+  if (typeof window.OSC === 'undefined') {
+    box = document.getElementById('error-box');
+    if (box) {
+      document.getElementById('error-text').textContent = '脚本未能加载：可能是服务器 MIME 类型不对或缓存问题，请刷新重试。 / Script failed to load (bad MIME type or cache). Please refresh.';
+      box.className = 'alert show';
+    }
+  }
+
+  try {
+    token = window.localStorage.getItem('openstarcloud_token') || '';
+  } catch (error) {
+    token = '';
+  }
+
+  if (!token) {
+    node = document.getElementById('nav-admin');
+    if (node) {
+      /* 未登录只隐藏「管理后台」，登录后由 app.js 重新显示 */
+      if (node.className.indexOf('is-hidden') < 0) {
+        node.className += ' is-hidden';
+      }
+    }
+    node = document.getElementById('admin-view');
+    if (node && node.parentNode) {
+      node.parentNode.removeChild(node);
+    }
+    node = document.getElementById('write-actions');
+    while (node && node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  if (errors.length) {
+    box = document.getElementById('error-box');
+    if (box) {
+      document.getElementById('error-text').textContent = '页面脚本异常：' + errors[0];
+      box.className = 'alert show';
+    }
+  }
+
+  function fallbackPath() {
+    var raw = (window.location.hash || '#/').replace(/^#/, '');
+    var parts;
+    var result = [];
+    var i;
+    var part;
+    if (raw.indexOf('/admin') === 0 || raw.indexOf('/s/') === 0) {
+      return '/';
+    }
+    parts = raw.split('?')[0].split('/');
+    for (i = 0; i < parts.length; i++) {
+      if (parts[i]) {
+        try {
+          part = decodeURIComponent(parts[i]);
+        } catch (error) {
+          part = parts[i];
+        }
+        result.push(part);
+      }
+    }
+    return '/' + result.join('/');
+  }
+
+  function fallbackSize(value) {
+    var size = Number(value);
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var index = 0;
+    if (!isFinite(size) || size < 0) {
+      return '—';
+    }
+    while (size >= 1024 && index < units.length - 1) {
+      size = size / 1024;
+      index = index + 1;
+    }
+    return (index === 0 ? Math.round(size) : size.toFixed(1)) + ' ' + units[index];
+  }
+
+  function fallbackLink(path, sign) {
+    var parts = path.split('/');
+    var encoded = [];
+    var i;
+    for (i = 0; i < parts.length; i++) {
+      if (parts[i]) {
+        encoded.push(encodeURIComponent(parts[i]));
+      }
+    }
+    return '/d/' + encoded.join('/') + (sign ? '?sign=' + encodeURIComponent(sign) : '');
+  }
+
+  function runFallback() {
+    var list = document.getElementById('file-list');
+    var path = fallbackPath();
+    var hashAtStart = window.location.hash;
+    var xhr;
+    if (!list) {
+      return;
+    }
+    if (list.querySelector('.file-row') || list.querySelector('.grid-card') || list.querySelector('.empty-state')) {
+      return;
+    }
+    xhr = new XMLHttpRequest();
+    try {
+      xhr.open('POST', '/api/fs/list', true);
+      xhr.setRequestHeader('Content-Type', 'application/json;charset=utf-8');
+      if (token) {
+        xhr.setRequestHeader('Authorization', token);
+      }
+    } catch (error) {
+      return;
+    }
+    xhr.onreadystatechange = function () {
+      var data;
+      var content;
+      var i;
+      var entry;
+      var isDir;
+      var full;
+      var row;
+      var link;
+      var name;
+      var size;
+      if (xhr.readyState !== 4 || window.location.hash !== hashAtStart) {
+        return;
+      }
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch (error) {
+        data = null;
+      }
+      if (!data || Number(data.code) !== 200) {
+        list.textContent = '列表加载失败，请刷新页面或在页脚切换兼容模式。';
+        return;
+      }
+      content = (data.data && data.data.content) || [];
+      while (list.firstChild) {
+        list.removeChild(list.firstChild);
+      }
+      for (i = 0; i < content.length; i++) {
+        entry = content[i];
+        if (!entry || typeof entry.name !== 'string') {
+          continue;
+        }
+        isDir = entry.is_dir === true || entry.is_dir === 'true';
+        full = path === '/' ? '/' + entry.name : path.replace(/\/+$/, '') + '/' + entry.name;
+        row = document.createElement('div');
+        row.className = 'file-row';
+        link = document.createElement('a');
+        link.className = 'file-link';
+        link.href = isDir ? '#' + full : fallbackLink(full, entry.sign);
+        if (!isDir) {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+        name = document.createElement('span');
+        name.className = 'file-name';
+        name.textContent = entry.name;
+        size = document.createElement('span');
+        size.className = 'file-size';
+        size.textContent = isDir ? '文件夹' : fallbackSize(entry.size);
+        link.appendChild(name);
+        link.appendChild(size);
+        row.appendChild(link);
+        list.appendChild(row);
+      }
+      document.getElementById('item-count').textContent = '共 ' + content.length + ' 项';
+    };
+    xhr.send(JSON.stringify({
+      path: path,
+      password: '',
+      page: 1,
+      per_page: 0,
+      refresh: false
+    }));
+  }
+
+  window.setTimeout(runFallback, 3500);
+})();
+</script>
+</body>
+</html>

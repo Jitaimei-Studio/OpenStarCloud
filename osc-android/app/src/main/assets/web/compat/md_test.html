@@ -1,0 +1,56 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<title>OpenStarCloud Markdown 测试 v1.1.32</title>
+<script type="text/javascript">var OSC_MODE = 'compat';</script>
+</head>
+<body bgcolor="#ffffff" text="#2c3a47">
+
+<div style="background-color:#33475b;color:#ffffff;padding:8px 10px;border-bottom:3px solid #1f5f9e;">
+  <b style="font-size:15px;">Markdown 渲染测试样本</b>
+  <span style="color:#a9c4de;font-size:12px;">兼容版 / ES3</span>
+</div>
+
+<div style="padding:10px;">
+  <div style="font-size:12px;color:#5a6b7c;margin-bottom:6px;">
+    样本覆盖: 三级标题 / 加粗 / 斜体 / 行内代码 / https 链接 / javascript: 链接 /
+    裸 URL / 无序列表 / 有序列表 / 引用 / 分隔线 / 段落与换行
+  </div>
+  <div id="mdOut" style="border:1px solid #dfe6ee;background-color:#f7f9fb;padding:8px;font-size:12px;color:#44576a;"></div>
+  <div style="margin-top:8px;font-size:12px;color:#5a6b7c;">
+    协议过滤: <span id="urlCheck"></span>
+  </div>
+</div>
+
+<script type="text/javascript" src="compat.js?v=1.1.34"></script>
+<script type="text/javascript">
+var MD_TICK = String.fromCharCode(96);
+var MD_STAR = String.fromCharCode(42);
+var MD_NL = String.fromCharCode(10);
+var MD_SAMPLE = '# 一级标题' + MD_NL + MD_NL +
+  '## 二级标题' + MD_NL + MD_NL +
+  '### 三级标题' + MD_NL + MD_NL +
+  '段落里有 ' + MD_STAR + MD_STAR + '加粗' + MD_STAR + MD_STAR +
+  ' 和 ' + MD_STAR + '斜体' + MD_STAR +
+  ' 还有 ' + MD_TICK + 'npm install osc' + MD_TICK + ' 行内代码。' + MD_NL +
+  '同一段落内换行应该变成 br。' + MD_NL + MD_NL +
+  '- 无序一' + MD_NL + '- 无序二' + MD_NL + MD_NL +
+  '1. 有序一' + MD_NL + '2. 有序二' + MD_NL + MD_NL +
+  '> 引用第一行' + MD_NL + '> 引用第二行' + MD_NL + MD_NL +
+  '---' + MD_NL + MD_NL +
+  '[正常链接](https://example.com/a?x=1&y=2)' + MD_NL + MD_NL +
+  '[危险链接](javascript:alert(1))' + MD_NL + MD_NL +
+  '裸链接 https://example.org/path 结尾。' + MD_NL;
+
+document.getElementById('mdOut').innerHTML = OSC.renderMarkdown(MD_SAMPLE);
+document.getElementById('urlCheck').innerHTML =
+  'javascript: 判定 ' + String(OSC.safeLink('javascript:alert(1)')) +
+  ' / https: 判定 ' + String(OSC.safeLink('https://example.com')) +
+  ' / 站内 判定 ' + String(OSC.safeLink('/d/a.pdf'));
+</script>
+
+</body>
+</html>

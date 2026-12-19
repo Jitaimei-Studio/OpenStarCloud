@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OpenStarCloud
+Name[zh_CN]=OpenStarCloud 桌面版
+GenericName=File list server
+GenericName[zh_CN]=文件列表服务
+Comment=Start the local OpenList server and open the web UI
+Comment[zh_CN]=启动本地 OpenList 服务并打开网页界面
+Exec=/usr/bin/openstarcloud
+TryExec=/usr/bin/openstarcloud
+Icon=openstarcloud
+Terminal=false
+Categories=Network;FileTransfer;Utility;
+Keywords=openlist;openstarcloud;file;browse;storage;
+StartupNotify=false

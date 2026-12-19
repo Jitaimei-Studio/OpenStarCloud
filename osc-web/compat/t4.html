@@ -1,0 +1,55 @@
+<!DOCTYPE HTML>
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=gb2312">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<title>t4</title>
+</head>
+<body bgcolor="#ffffff">
+<font face="Arial" size="2">
+<div id="out">t4 open 方法测试<br></div>
+</font>
+<script type="text/javascript">
+function say(s){
+  var d = document.getElementById('out');
+  if (d) { d.innerHTML = d.innerHTML + s + '<br>'; }
+}
+var ids = ['Microsoft.XMLHTTP', 'MSXML2.XMLHTTP', 'MSXML2.XMLHTTP.3.0'];
+var url = '/api/public/settings';
+
+for (var i = 0; i < ids.length; i++) {
+  var id = ids[i];
+  var x = null;
+  try { x = new ActiveXObject(id); } catch (e) { say(id + ' 创建失败'); continue; }
+  say('==== ' + id + ' ====');
+
+  // 形式1：三参数
+  try {
+    x.open('GET', url, false);
+    say('三参数 open 成功');
+  } catch (e1) {
+    say('三参数 open 失败: ' + e1.message);
+  }
+  x = null;
+  try { x = new ActiveXObject(id); } catch (e) { continue; }
+
+  // 形式2：五参数
+  try {
+    x.open('GET', url, false, '', '');
+    say('五参数 open 成功');
+  } catch (e2) {
+    say('五参数 open 失败: ' + e2.message);
+  }
+  x = null;
+  try { x = new ActiveXObject(id); } catch (e) { continue; }
+
+  // 形式3：两参数 + async 属性
+  try {
+    x.open('GET', url);
+    say('两参数 open 成功');
+    try { x.async = false; say('async=false 设置成功'); } catch (e3) { say('async 设置失败: ' + e3.message); }
+  } catch (e4) {
+    say('两参数 open 失败: ' + e4.message);
+  }
+}
+say('测试结束');
+</script>
+</body></html>

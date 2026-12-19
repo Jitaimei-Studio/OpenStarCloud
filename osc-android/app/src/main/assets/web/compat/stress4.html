@@ -1,0 +1,97 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<title>stress4 建行+绑事件 v1.1.32</title>
+</head>
+<body bgcolor="#ffffff">
+
+<h3 style="margin:10px;font-family:arial;font-size:16px;">stress4：建行 + 绑事件</h3>
+<p style="margin:10px;font-family:arial;font-size:13px;">
+与 stress3 相同的建行方式，额外给每个 &lt;tr&gt; 绑一个共享的 DOM0 onclick（不建闭包）。
+用来验证"行事件"本身是否安全。共 100 轮。
+</p>
+<div id="line" style="margin:10px;font-family:arial;font-size:13px;">未开始</div>
+
+<table id="tbl" width="600" border="1" cellpadding="3" cellspacing="0">
+  <thead>
+    <tr><th align="left">名称</th><th align="right">大小</th><th align="right">时间</th></tr>
+  </thead>
+  <tbody id="body"></tbody>
+</table>
+
+<script type="text/javascript">
+var TOTAL = 100;
+var GAP = 300;
+var ROWS = 11;
+var COLS = 3;
+var count = 0;
+var startMs = 0;
+var lineNode = null;
+var clicks = 0;
+
+function setLine(t) {
+  if (lineNode) {
+    lineNode.nodeValue = t;
+  }
+}
+
+function onRowClick() {
+  clicks++;
+  return false;
+}
+
+function clearBody(tbody) {
+  /* 与 compat.js 保持一致: 从后往前 deleteRow */
+  while (tbody.rows && tbody.rows.length > 0) {
+    tbody.deleteRow(tbody.rows.length - 1);
+  }
+}
+
+function build() {
+  var tbody = document.getElementById('body');
+  var r;
+  var c;
+  var tr;
+  var td;
+  clearBody(tbody);
+  for (r = 0; r < ROWS; r++) {
+    tr = document.createElement('tr');
+    tr.oscPath = 'x';
+    tr.onclick = onRowClick;
+    for (c = 0; c < COLS; c++) {
+      td = document.createElement('td');
+      td.appendChild(document.createTextNode('row' + r + 'col' + c));
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+}
+
+function step() {
+  if (count >= TOTAL) {
+    var endMs = (new Date()).getTime();
+    setLine('DONE ' + count + '/' + TOTAL + ' | 耗时 ' + (endMs - startMs) + 'ms' +
+      ' | 元素数 ' + (document.getElementsByTagName ? document.getElementsByTagName('*').length : -1));
+    return;
+  }
+  count++;
+  build();
+  setLine('次数 ' + count + '/' + TOTAL + ' clicks=' + clicks);
+  setTimeout(step, GAP);
+}
+
+(function () {
+  var el = document.getElementById('line');
+  if (el && el.firstChild) {
+    lineNode = el.firstChild;
+  }
+  startMs = (new Date()).getTime();
+  setTimeout(step, 300);
+})();
+</script>
+
+</body>
+</html>

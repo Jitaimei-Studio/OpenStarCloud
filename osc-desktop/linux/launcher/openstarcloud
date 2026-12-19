@@ -1,0 +1,420 @@
+#!/bin/bash
+# OpenStarCloud Desktop for Linux -- launcher for the official OpenList backend.
+#
+# This launcher ONLY starts the official OpenList server binary that ships in
+# /opt/openstarcloud/openlist. It contains no Python and no legacy backend.
+#
+# Behaviour (aligned with the Windows desktop client):
+#   * data lives in ${OPENSTARCLOUD_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/openstarcloud}
+#   * default port 9180, automatically incremented when the port is taken
+#   * first run creates the admin account admin / 123 (existing config is kept)
+#   * the web UI is opened in the default browser
+#
+# Uninstalling the package never removes the data directory above.
+
+set -u
+
+APP_NAME="OpenStarCloud"
+DEFAULT_PORT=9180
+PORT_SCAN=80
+
+SELF="${BASH_SOURCE[0]:-$0}"
+APP_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "$SELF" 2>/dev/null || printf '%s' "$SELF")")" >/dev/null 2>&1 && pwd)"
+OPENLIST_BIN="${APP_DIR}/openlist"
+
+DATA_HOME="${OPENSTARCLOUD_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/openstarcloud}"
+DATA_DIR="${DATA_HOME}/data"
+LOG_DIR="${DATA_HOME}/logs"
+CONFIG_FILE="${DATA_DIR}/config.json"
+PORT_FILE="${DATA_HOME}/port"
+PID_FILE="${DATA_HOME}/openstarcloud.pid"
+LOCK_FILE="${DATA_HOME}/launcher.lock"
+
+HOST="${OPENSTARCLOUD_HOST:-0.0.0.0}"
+WANT_PORT="${OPENSTARCLOUD_PORT:-}"
+NO_BROWSER=0
+SERVER_PID=""
+LOCK_FD_OPEN=0
+
+log() { printf '[openstarcloud] %s\n' "$*" >&2; }
+die() { log "错误：$*"; exit 1; }
+
+usage() {
+    cat <<'EOF'
+用法: openstarcloud [选项]
+
+选项:
+  --port <N>       指定监听端口（默认读取已有配置，初始 9180；被占用时自动顺延）
+  --no-browser     启动后不自动打开浏览器
+  --stop           停止当前用户正在运行的实例
+  --version        显示版本
+  -h, --help       显示本帮助
+
+环境变量:
+  OPENSTARCLOUD_HOME  数据目录
+                      （默认 ${XDG_DATA_HOME:-$HOME/.local/share}/openstarcloud）
+  OPENSTARCLOUD_PORT  同 --port
+  OPENSTARCLOUD_HOST  监听地址（默认 0.0.0.0，与 Windows 版一致；
+                      只允许本机访问时可设为 127.0.0.1）
+
+数据目录（卸载后仍会保留）:
+  $OPENSTARCLOUD_HOME/data     OpenList 数据（config.json / data.db / temp）
+  $OPENSTARCLOUD_HOME/logs     OpenList 日志
+EOF
+}
+
+# ---------------------------------------------------------------- utilities
+
+json_escape() {
+    # Escape backslashes and double quotes for embedding in a JSON string.
+    printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+port_in_use() {
+    local p="$1"
+    # Only trust a listing tool when it actually understands -ltn; on non-Linux
+    # systems (e.g. Windows netstat) it fails, so fall back to a TCP probe.
+    if command -v ss >/dev/null 2>&1 && ss -ltn >/dev/null 2>&1; then
+        ss -ltn 2>/dev/null | awk 'NR > 1 {print $4}' | grep -qE "[:.]${p}\$"
+        return $?
+    fi
+    if command -v netstat >/dev/null 2>&1 && netstat -ltn >/dev/null 2>&1; then
+        netstat -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${p}\$"
+        return $?
+    fi
+    if tcp_open "$p"; then
+        return 0
+    fi
+    return 1
+}
+
+find_free_port() {
+    local start="$1" i p
+    for ((i = 0; i < PORT_SCAN; i++)); do
+        p=$((start + i))
+        [ "$p" -gt 65535 ] && break
+        if ! port_in_use "$p"; then
+            printf '%s' "$p"
+            return 0
+        fi
+    done
+    return 1
+}
+
+tcp_open() {
+    local p="$1"
+    if (exec 3<>"/dev/tcp/127.0.0.1/${p}") 2>/dev/null; then
+        exec 3<&- 3>&- 2>/dev/null || true
+        return 0
+    fi
+    return 1
+}
+
+http_get() {
+    local url="$1"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsS --max-time 5 "$url" 2>/dev/null
+        return $?
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        wget -q -O - --timeout=5 "$url" 2>/dev/null
+        return $?
+    fi
+    if command -v python3 >/dev/null 2>&1; then
+        python3 - "$url" <<'PY' 2>/dev/null
+import sys, urllib.request
+try:
+    print(urllib.request.urlopen(sys.argv[1], timeout=5).read().decode("utf-8", "replace"), end="")
+except Exception:
+    sys.exit(1)
+PY
+        return $?
+    fi
+    return 127
+}
+
+http_post_json() {
+    local url="$1" payload="$2"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' \
+            --data-binary "$payload" "$url" 2>/dev/null
+        return $?
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        wget -q -O - --timeout=10 --header='Content-Type: application/json' \
+            --post-data="$payload" "$url" 2>/dev/null
+        return $?
+    fi
+    if command -v python3 >/dev/null 2>&1; then
+        python3 - "$url" "$payload" <<'PY' 2>/dev/null
+import sys, urllib.request
+req = urllib.request.Request(sys.argv[1], data=sys.argv[2].encode("utf-8"),
+                             headers={"Content-Type": "application/json"})
+try:
+    print(urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "replace"), end="")
+except Exception:
+    sys.exit(1)
+PY
+        return $?
+    fi
+    return 127
+}
+
+open_browser() {
+    local url="$1"
+    if [ "$NO_BROWSER" = "1" ]; then
+        log "已跳过自动打开浏览器：$url"
+        return 0
+    fi
+    if [ -n "${BROWSER:-}" ] && command -v "$BROWSER" >/dev/null 2>&1; then
+        "$BROWSER" "$url" >/dev/null 2>&1 &
+        return 0
+    fi
+    local c
+    for c in xdg-open sensible-browser x-www-browser; do
+        if command -v "$c" >/dev/null 2>&1; then
+            "$c" "$url" >/dev/null 2>&1 &
+            return 0
+        fi
+    done
+    if command -v gio >/dev/null 2>&1; then
+        gio open "$url" >/dev/null 2>&1 &
+        return 0
+    fi
+    log "未找到浏览器启动器，请手动访问 $url"
+    return 1
+}
+
+# ---------------------------------------------------------------- config
+
+read_config_port() {
+    [ -f "$CONFIG_FILE" ] || return 1
+    local p
+    p="$(sed -n 's/.*"http_port"[[:space:]]*:[[:space:]]*\([0-9]\{1,\}\).*/\1/p' "$CONFIG_FILE" 2>/dev/null | head -n 1)"
+    [ -n "$p" ] || return 1
+    printf '%s' "$p"
+}
+
+write_config() {
+    local port="$1"
+    local esc_data esc_log esc_host
+    esc_data="$(json_escape "$DATA_DIR")"
+    esc_log="$(json_escape "${LOG_DIR}/openlist.log")"
+    esc_host="$(json_escape "$HOST")"
+    (
+        umask 077
+        cat >"$CONFIG_FILE" <<EOF
+{
+  "scheme": {
+    "address": "${esc_host}",
+    "http_port": ${port},
+    "https_port": -1
+  },
+  "database": {
+    "type": "sqlite3",
+    "db_file": "${esc_data}/data.db",
+    "table_prefix": "x_"
+  },
+  "log": {
+    "enable": true,
+    "name": "${esc_log}"
+  },
+  "temp_dir": "${esc_data}/temp",
+  "max_concurrency": 32
+}
+EOF
+    )
+}
+
+set_config_port() {
+    local port="$1"
+    (
+        umask 077
+        sed -i "s/\(\"http_port\"[[:space:]]*:[[:space:]]*\)[0-9]\{1,\}/\1${port}/" "$CONFIG_FILE"
+    )
+}
+
+ensure_config() {
+    local port="$1" current
+    if [ ! -f "$CONFIG_FILE" ]; then
+        write_config "$port"
+        log "已生成配置：$CONFIG_FILE（端口 $port）"
+        return 0
+    fi
+    current="$(read_config_port || true)"
+    if [ -z "$current" ]; then
+        log "配置缺少 http_port，按 ${port} 重写默认配置"
+        write_config "$port"
+        return 0
+    fi
+    if [ "$current" != "$port" ]; then
+        set_config_port "$port"
+        log "端口 $current 被占用，改用 $port（已更新配置）"
+    fi
+}
+
+# ---------------------------------------------------------------- lifecycle
+
+stop_instance() {
+    local pid
+    if [ -f "$PID_FILE" ]; then
+        pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            log "停止实例（PID $pid）"
+            kill "$pid" 2>/dev/null || true
+            sleep 1
+            kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true
+        fi
+        rm -f "$PID_FILE" 2>/dev/null || true
+    else
+        log "没有找到正在运行的实例"
+    fi
+}
+
+cleanup() {
+    local code=$?
+    trap - EXIT INT TERM
+    if [ -n "${SERVER_PID}" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+        kill "$SERVER_PID" 2>/dev/null || true
+        wait "$SERVER_PID" 2>/dev/null || true
+    fi
+    rm -f "$PID_FILE" 2>/dev/null || true
+    exit "$code"
+}
+
+acquire_lock() {
+    if command -v flock >/dev/null 2>&1; then
+        exec 9>"$LOCK_FILE" 2>/dev/null || return 0
+        if flock -n 9; then
+            LOCK_FD_OPEN=1
+            return 0
+        fi
+        return 1
+    fi
+    # Fallback: PID file based single instance check.
+    local pid
+    if [ -f "$PID_FILE" ]; then
+        pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            return 1
+        fi
+    fi
+    return 0
+}
+
+wait_ready() {
+    local port="$1" pid="$2" waited=0 body
+    while [ "$waited" -lt 60 ]; do
+        # The child must still be alive, otherwise the port belongs to someone else.
+        if ! kill -0 "$pid" 2>/dev/null; then
+            return 1
+        fi
+        if tcp_open "$port"; then
+            body="$(http_get "http://127.0.0.1:${port}/api/public/init_status" 2>/dev/null || true)"
+            case "$body" in
+                *'"initialized"'*)
+                    kill -0 "$pid" 2>/dev/null && return 0
+                    return 1
+                    ;;
+            esac
+            # No HTTP helper available: accept a plain TCP connect from our child.
+            if [ -z "$body" ] && ! command -v curl >/dev/null 2>&1 \
+                && ! command -v wget >/dev/null 2>&1 \
+                && ! command -v python3 >/dev/null 2>&1; then
+                kill -0 "$pid" 2>/dev/null && return 0
+                return 1
+            fi
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    return 1
+}
+
+ensure_admin() {
+    local base="$1" status
+    status="$(http_get "${base}/api/public/init_status" 2>/dev/null || true)"
+    case "$status" in
+        *'"initialized":false'*|*'"initialized": false'*)
+            log "首次启动：创建管理员账号 admin / 123"
+            if ! http_post_json "${base}/api/public/init/setup" \
+                '{"username":"admin","password":"123","site_title":"OpenStarCloud"}' >/dev/null 2>&1; then
+                log "警告：自动创建管理员失败，请在浏览器中完成安装向导"
+            fi
+            ;;
+        "") log "提示：无法读取初始化状态（缺少 curl/wget/python3），请在浏览器中完成安装向导" ;;
+    esac
+}
+
+# ---------------------------------------------------------------- main
+
+main() {
+    local port_arg=""
+
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --port) shift; [ $# -gt 0 ] || die "--port 需要一个参数"; port_arg="$1" ;;
+            --port=*) port_arg="${1#--port=}" ;;
+            --no-browser) NO_BROWSER=1 ;;
+            --stop) stop_instance; exit 0 ;;
+            --version) echo "$APP_NAME ${OSC_VERSION:-0.1.12}"; exit 0 ;;
+            -h|--help) usage; exit 0 ;;
+            *) die "未知参数：$1（用 --help 查看用法）" ;;
+        esac
+        shift
+    done
+
+    [ -x "$OPENLIST_BIN" ] || die "未找到 OpenList 后端：$OPENLIST_BIN"
+
+    mkdir -p "$DATA_DIR" "$LOG_DIR" 2>/dev/null || die "无法创建数据目录：$DATA_HOME"
+    chmod 700 "$DATA_HOME" 2>/dev/null || true
+
+    local base_port="${port_arg:-${WANT_PORT:-}}"
+    if [ -z "$base_port" ]; then
+        base_port="$(read_config_port || printf '%s' "$DEFAULT_PORT")"
+    fi
+    case "$base_port" in *[!0-9]*|'') die "端口无效：$base_port" ;; esac
+
+    if ! acquire_lock; then
+        local running
+        running="$(cat "$PORT_FILE" 2>/dev/null || printf '%s' "$base_port")"
+        log "已有实例在运行（端口 $running），直接打开界面"
+        open_browser "http://127.0.0.1:${running}" || true
+        exit 0
+    fi
+
+    local attempt port
+    for ((attempt = 0; attempt < PORT_SCAN; attempt++)); do
+        port=$((base_port + attempt))
+        [ "$port" -gt 65535 ] && break
+        if port_in_use "$port"; then
+            continue
+        fi
+
+        ensure_config "$port"
+        log "启动 OpenList 后端：端口 $port，数据目录 $DATA_DIR"
+        "$OPENLIST_BIN" server --data "$DATA_DIR" &
+        SERVER_PID=$!
+        printf '%s' "$SERVER_PID" >"$PID_FILE" 2>/dev/null || true
+
+        if wait_ready "$port" "$SERVER_PID"; then
+            printf '%s' "$port" >"$PORT_FILE" 2>/dev/null || true
+            local url="http://127.0.0.1:${port}"
+            log "服务已就绪：$url"
+            ensure_admin "$url"
+            open_browser "$url" || true
+            trap cleanup EXIT INT TERM
+            wait "$SERVER_PID"
+            exit $?
+        fi
+
+        log "端口 $port 启动失败，尝试下一个端口"
+        kill "$SERVER_PID" 2>/dev/null || true
+        wait "$SERVER_PID" 2>/dev/null || true
+        SERVER_PID=""
+    done
+
+    die "在 ${base_port}-$((base_port + PORT_SCAN - 1)) 范围内没有可用端口"
+}
+
+main "$@"

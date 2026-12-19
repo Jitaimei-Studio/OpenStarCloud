@@ -1,0 +1,390 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenStarCloud 上传 v1.1.32</title>
+<script type="text/javascript">var OSC_NOAUTO = 1; var OSC_MODE = 'compat';</script>
+<style type="text/css">
+html,body { margin:0; padding:0; }
+body { background-color:#ffffff; color:#2c3a47; font-family:Tahoma,Arial,"Microsoft YaHei","SimSun",sans-serif; font-size:13px; }
+.formtbl { border-collapse:collapse; margin:8px 10px; }
+.formtbl td { padding:5px 8px; vertical-align:middle; font-size:13px; }
+.formtbl td.lbl { color:#44576a; font-weight:bold; }
+.note { margin:8px 10px; padding:6px 8px; border:1px solid #dfe6ee; background-color:#f7f9fb; color:#44576a; font-size:12px; }
+.stat { margin:8px 10px; padding:6px 8px; border:1px solid #c3cedb; background-color:#eef2f7; color:#33475b; font-size:12px; }
+.ok { border:1px solid #8fbf9f; background-color:#eef8f1; color:#1f5f3a; }
+.bad { border:1px solid #c98b8b; background-color:#fdf0f0; color:#8a2b2b; }
+</style>
+</head>
+<body bgcolor="#ffffff" text="#2c3a47">
+
+<div style="background-color:#33475b;color:#ffffff;padding:8px 10px;border-bottom:3px solid #1f5f9e;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="left"><b style="font-size:15px;">OpenStarCloud 上传</b>
+      <span style="color:#a9c4de;font-size:12px;padding-left:6px;">表单 + 隐藏 iframe, ES3</span></td>
+    <td align="right" style="font-size:12px;">
+      <a href="index.html" id="backLink" style="color:#dce9f7;">返回列表</a>
+    </td>
+  </tr>
+</table>
+</div>
+
+<div class="note">
+  目标目录: <b id="curPath">/</b><br>
+  老 IE 不支持文件 API，这里用 <b>表单 + 隐藏 iframe</b> 提交到服务端桥接 <b>/compat-upload</b>，
+  由服务端转成 <b>PUT /api/fs/form</b>。登录后带 Cookie 里的 token 上传。
+</div>
+
+<form id="upForm" name="upForm" method="post" enctype="multipart/form-data" action="about:blank" target="oscUpFrame" onsubmit="return upStart();">
+<table class="formtbl" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="lbl">选择文件</td>
+    <td><input type="file" id="upFile" name="file" size="42"></td>
+  </tr>
+  <tr>
+    <td class="lbl">覆盖同名</td>
+    <td><input type="checkbox" id="upOverwrite" checked> 是（不勾选则同名文件报错）</td>
+  </tr>
+  <tr>
+    <td class="lbl">&nbsp;</td>
+    <td>
+      <input type="submit" value="开始上传">
+      <input type="button" value="返回列表" onclick="return upBack();">
+    </td>
+  </tr>
+</table>
+</form>
+
+<iframe id="oscUpFrame" name="oscUpFrame" src="about:blank" style="display:none;width:0;height:0;border:0"></iframe>
+
+<div class="stat" id="upStatus">请选择文件后点“开始上传”。</div>
+<div class="stat" id="upResult" style="display:none"></div>
+<div class="note" id="upHint">上传大文件时请保持本页打开；完成后会自动刷新结果。</div>
+
+<script type="text/javascript" src="compat.js?v=1.1.34"></script>
+<script type="text/javascript">
+
+var upPath = '/';
+var upTimer = null;
+var upTries = 0;
+var upBusy = false;
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, text) {
+  var el = byId(id);
+  if (!el) {
+    return;
+  }
+  el.innerHTML = '';
+  el.appendChild(document.createTextNode(String(text)));
+}
+
+function setStat(text, kind) {
+  var el = byId('upStatus');
+  if (!el) {
+    return;
+  }
+  el.className = (kind === 'ok' || kind === 'bad') ? ('stat ' + kind) : 'stat';
+  setText('upStatus', text);
+}
+
+function qDecode(v) {
+  var s = String(v);
+  var out = '';
+  var i;
+  for (i = 0; i < s.length; i++) {
+    out = out + (s.charAt(i) === '+' ? ' ' : s.charAt(i));
+  }
+  var d = OSC.utf8Decode(out);
+  return (d === null) ? out : d;
+}
+
+function qsValue(name) {
+  var q = String(location.search ? location.search : '');
+  var parts;
+  var i;
+  var eq;
+  if (q.charAt(0) === '?') {
+    q = q.substring(1);
+  }
+  if (q === '') {
+    return '';
+  }
+  parts = q.split('&');
+  for (i = 0; i < parts.length; i++) {
+    eq = parts[i].split('=');
+    if (eq[0] === name) {
+      return (eq.length > 1) ? qDecode(eq[1]) : '';
+    }
+  }
+  return '';
+}
+
+/* 手写子串查找, 不用 indexOf */
+function hasSub(s, sub) {
+  var i;
+  var j;
+  var n = sub.length;
+  if (n === 0) {
+    return true;
+  }
+  for (i = 0; i + n <= s.length; i++) {
+    j = 0;
+    while (j < n && s.charAt(i + j) === sub.charAt(j)) {
+      j++;
+    }
+    if (j === n) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function frameWin() {
+  var fr = byId('oscUpFrame');
+  if (fr && fr.contentWindow) {
+    return fr.contentWindow;
+  }
+  if (window.frames && window.frames['oscUpFrame']) {
+    return window.frames['oscUpFrame'];
+  }
+  if (document.frames && document.frames['oscUpFrame']) {
+    return document.frames['oscUpFrame'];
+  }
+  return null;
+}
+
+function frameText() {
+  var w = frameWin();
+  var d;
+  if (!w) {
+    return '';
+  }
+  d = w.document;
+  if (!d) {
+    return '';
+  }
+  if (d.body && typeof d.body.innerText === 'string') {
+    return d.body.innerText;
+  }
+  if (d.body && typeof d.body.textContent === 'string') {
+    return d.body.textContent;
+  }
+  return '';
+}
+
+function jsonSlice(txt) {
+  var a = -1;
+  var b = -1;
+  var i;
+  for (i = 0; i < txt.length; i++) {
+    if (txt.charAt(i) === '{') {
+      a = i;
+      break;
+    }
+  }
+  for (i = txt.length - 1; i >= 0; i--) {
+    if (txt.charAt(i) === '}') {
+      b = i;
+      break;
+    }
+  }
+  if (a < 0 || b <= a) {
+    return '';
+  }
+  return txt.substring(a, b + 1);
+}
+
+function upFinish(txt) {
+  var body;
+  if (!upBusy) {
+    return;
+  }
+  body = jsonSlice(txt);
+  var data = body === '' ? null : OSC.parseJSON(body);
+  var f = byId('upFile');
+  upBusy = false;
+  if (data && (data.code === 200 || data.code === '200')) {
+    setStat('上传成功。', 'ok');
+    setText('upResult', '文件已写入: ' + upPath + ' 。可返回列表刷新查看。');
+    byId('upResult').className = 'stat ok';
+    byId('upResult').style.display = '';
+    if (f) {
+      try {
+        f.value = '';
+      } catch (e1) {
+        /* 部分 IE 不允许清空文件框, 忽略 */
+      }
+    }
+    return;
+  }
+  if (data && (data.code === 403 || data.code === 500)) {
+    setStat('没有写入权限，请登录管理员账号', 'bad');
+    return;
+  }
+  if (data && data.message) {
+    var um = OSC.localizeMessage ? OSC.localizeMessage(data.message) : String(data.message);
+    setStat('上传失败: ' + String(um), 'bad');
+    return;
+  }
+  setStat('上传结果无法解析，服务端可能未启用 /compat-upload 桥接。原始返回: ' +
+    String(txt).substring(0, 200), 'bad');
+}
+
+/* iframe 首次 onload 可能是空文档, 直接忽略; 有 code 才收结果 */
+function upFrameLoad() {
+  var txt;
+  if (!upBusy) {
+    return;
+  }
+  txt = frameText();
+  if (txt === '') {
+    return;
+  }
+  if (hasSub(txt, '"code"')) {
+    upFinish(txt);
+  }
+}
+
+function upPoll() {
+  var txt;
+  if (!upBusy) {
+    return;
+  }
+  upTries++;
+  txt = frameText();
+  if (txt !== '' && hasSub(txt, '"code"')) {
+    upFinish(txt);
+    return;
+  }
+  if (upTries > 2400) {
+    upBusy = false;
+    setStat('等待超时。请返回列表刷新，确认文件是否已上传。', 'bad');
+    return;
+  }
+  upTimer = window.setTimeout(upPoll, 500);
+}
+
+/* 文件框里可能是完整路径(IE)也可能只是文件名, 统一取最后一段 */
+function baseName(p) {
+  var s = String(p);
+  var i;
+  for (i = s.length - 1; i >= 0; i--) {
+    if (s.charAt(i) === '\\' || s.charAt(i) === '/') {
+      return s.substring(i + 1);
+    }
+  }
+  return s;
+}
+
+function upStart() {
+  var f = byId('upFile');
+  var fn;
+  var target;
+  var ow = byId('upOverwrite');
+  var form = byId('upForm');
+  if (!f || String(f.value) === '') {
+    window.alert('请先选择要上传的文件。');
+    return false;
+  }
+  if (!form) {
+    window.alert('页面结构异常：找不到上传表单。');
+    return false;
+  }
+  fn = baseName(String(f.value));
+  if (fn === '') {
+    window.alert('无法从文件框读取文件名。');
+    return false;
+  }
+  target = OSC.joinPath(upPath, fn);
+  setText('upResult', '');
+  byId('upResult').style.display = 'none';
+  form.action = '/compat-upload?p=' + OSC.utf8Encode(target) +
+    '&o=' + ((ow && ow.checked) ? '1' : '0');
+  upBusy = true;
+  upTries = 0;
+  setStat('上传中… 请稍候，不要关闭本页。', '');
+  if (upTimer) {
+    window.clearTimeout(upTimer);
+  }
+  upTimer = window.setTimeout(upPoll, 600);
+  return true;
+}
+
+function upBack() {
+  location.href = 'index.html#' + OSC.encodePath(upPath);
+  return false;
+}
+
+function upNoPermission() {
+  var form = byId('upForm');
+  var hint = byId('upHint');
+  var res = byId('upResult');
+  if (form) {
+    form.style.display = 'none';
+  }
+  if (hint) {
+    hint.style.display = 'none';
+  }
+  if (res) {
+    res.className = 'stat bad';
+    res.style.display = '';
+    setText('upResult', '没有写入权限，请登录管理员账号。');
+  }
+  setStat('没有写入权限，请登录管理员账号。', 'bad');
+}
+
+function upCheckPermission() {
+  OSC.api('GET', '/api/me', null, function (r) {
+    var d = (r.ok && r.data) ? r.data : null;
+    var perm = d ? (Number(d.permission) || 0) : 0;
+    var meOk = d ? true : false;
+    if ((perm & 8) === 8) {
+      return;
+    }
+    /* 全局没有 bit8 时看当前目录: 元信息“允许写入”的目录 write_content_bypass=true */
+    OSC.api('POST', '/api/fs/list', OSC.toJSONString({
+      path: upPath, password: '', page: 1, per_page: 0
+    }), function (lr) {
+      var list = (lr.ok && lr.data) ? lr.data : null;
+      if (!list || list.write !== true) {
+        upNoPermission();
+        return;
+      }
+      if (meOk && list.write_content_bypass !== true) {
+        upNoPermission();
+      }
+    });
+  });
+}
+
+function upBoot() {
+  var p = qsValue('path');
+  var back = byId('backLink');
+  if (p !== '') {
+    upPath = OSC.normPath(p);
+  }
+  setText('curPath', upPath);
+  if (back) {
+    back.href = 'index.html#' + OSC.encodePath(upPath);
+  }
+  document.title = '上传到 ' + upPath + ' v1.1.32';
+  var fr = byId('oscUpFrame');
+  if (fr) {
+    OSC.bindEvent(fr, 'load', upFrameLoad);
+  }
+  upCheckPermission();
+}
+
+upBoot();
+
+</script>
+</body>
+</html>

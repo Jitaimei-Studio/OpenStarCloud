@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 本机公共存储 /storage/emulated/0 -->
+    <external-path
+        name="external"
+        path="." />
+    <!-- 应用外部目录（含可移除 SD 上的 app-specific 目录） -->
+    <external-files-path
+        name="external_files"
+        path="." />
+    <!-- 应用私有目录 -->
+    <files-path
+        name="files"
+        path="." />
+    <!-- 可移除 SD 根目录 /storage/XXXX-XXXX/OpenStarCloud -->
+    <root-path
+        name="storage"
+        path="storage/" />
+</paths>

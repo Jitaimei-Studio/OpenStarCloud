@@ -1,0 +1,20 @@
+[Unit]
+Description=OpenStarCloud Update Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/osc_update
+Environment=OSC_UPDATE_HOST=0.0.0.0
+Environment=OSC_UPDATE_PORT=9188
+Environment=OSC_APK_DIR=/opt/osc_update/apks
+Environment=OSC_PUBLIC_BASE=https://oscupdate.jitaimei.top
+ExecStart=/usr/bin/python3 /opt/osc_update/server.py
+Restart=always
+RestartSec=3
+StandardOutput=append:/var/log/osc-update.log
+StandardError=append:/var/log/osc-update.log
+
+[Install]
+WantedBy=multi-user.target

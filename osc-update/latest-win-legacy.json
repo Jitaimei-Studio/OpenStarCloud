@@ -1,0 +1,14 @@
+{
+    "version":  "0.3.0",
+    "versionCode":  300,
+    "size":  70833686,
+    "sha256":  "7318e4eb1fd4254441b3f6c487435e5627510b20244969cd2723e97ea8c11890",
+    "fileName":  "OpenStarCloud-Legacy-0.3.0.exe",
+    "downloadUrl":  "http://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-Legacy-0.3.0.exe?sign=REDACTED\u0026v=0.3.0-7318e4eb",
+    "notes":  [
+                  "未实现的功能改为友好提示：分享、任务管理、插件、媒体库、两步验证、改个人资料、在线预览、压缩包预览，均显示「legacy 后端暂不支持…功能」",
+                  "安装包清理：不再打包后端备份文件与顶层 .pyc，Python 运行时缓存保留（避免无写权限时每次启动重新编译）",
+                  "设置页：后端直接返回页面要的数组形态，前端零改动即可显示",
+                  "隐藏：命中 hide 的目录/文件，列表不显示、搜索搜不到、fs/get 与 /d/ /p/ 一律 404，隐藏目录再往下翻也 404"
+              ]
+}

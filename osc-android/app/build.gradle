@@ -1,0 +1,87 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.openstarcloud.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.openstarcloud.app"
+        minSdk 21
+        targetSdk 34
+        versionCode 37
+        versionName "0.4.29"
+        if (project.hasProperty('abiFilter')) {
+            ndk { abiFilters project.property('abiFilter').split(',') }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            // MVP：release 也用 debug 签名，保证可直接安装；正式发布请替换
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    packaging {
+        jniLibs {
+            // 必须为 true：libopenlist.so 要被解压到 nativeLibraryDir 才能 exec
+            useLegacyPackaging = true
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // 设置页二维码
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'androidx.core:core:1.12.0'
+}
+
+// 单个 APK：OpenStarCloud-<版本>-android.apk（不再按 ABI 拆包，arm64 + armv7 同时在包内）
+android.applicationVariants.all { variant ->
+    variant.outputs.all { output ->
+        output.outputFileName = "OpenStarCloud-${variant.versionName}-android${project.hasProperty('abiSuffix') ? project.property('abiSuffix') : ''}.apk"
+    }
+}
+
+
+// 打包时从 assets/web 提取前端版本，缺失直接失败
+def webDir = file("src/main/assets/web")
+def generatedVersionsDir = file("$buildDir/generated/versions")
+android.sourceSets.main.assets.srcDirs += generatedVersionsDir
+tasks.register("generateWebVersions") {
+    doLast {
+        def appText = new File(webDir, "app.js").getText("UTF-8")
+        def compatText = new File(webDir, "compat/compat.js").getText("UTF-8")
+        def appMatcher = (appText =~ /var APP_VERSION\s*=\s*'([^']+)'/)
+        def compatMatcher = (compatText =~ /var OSC_VERSION\s*=\s*'([^']+)'/)
+        if (!appMatcher.find()) throw new GradleException("APP_VERSION not found in assets/web/app.js")
+        if (!compatMatcher.find()) throw new GradleException("OSC_VERSION not found in assets/web/compat/compat.js")
+        def appVer = appMatcher.group(1)
+        def compatVer = compatMatcher.group(1)
+        def outDir = new File(generatedVersionsDir, "web")
+        outDir.mkdirs()
+        new File(outDir, "versions.json").setText(
+                "{\"es5\":\"${appVer}\",\"es3\":\"${compatVer}\",\"backend\":\"v4.2.10\"}\n", "UTF-8")
+        println("web versions: ES5=${appVer} ES3=${compatVer}")
+    }
+}
+tasks.named("preBuild").configure { dependsOn("generateWebVersions") }

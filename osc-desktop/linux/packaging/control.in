@@ -1,0 +1,21 @@
+Package: @PACKAGE@
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: @MAINTAINER@
+Installed-Size: @INSTALLED_SIZE@
+@DEPENDS_LINE@Recommends: xdg-utils
+Section: web
+Priority: optional
+Homepage: https://github.com/OpenListTeam/OpenList
+Description: OpenStarCloud Desktop (official OpenList backend)
+ OpenStarCloud Desktop for Linux bundles the official OpenList server
+ (@BINARY_DESC@) and starts it on demand.
+ .
+ Starting the application launches the local OpenList server on port 9180
+ (automatically incremented when the port is taken) and opens the web UI
+ in the default browser. On the first run the administrator account
+ admin / 123 is created.
+ .
+ The package contains no Python runtime and no legacy backend; only the
+ official OpenList binary is shipped. All user data stays in
+ $XDG_DATA_HOME/openstarcloud and is never removed by the package.

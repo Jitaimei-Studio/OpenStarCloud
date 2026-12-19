@@ -1,0 +1,80 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<title>OpenStarCloud 入口 v1.1.32</title>
+</head>
+<body bgcolor="#ffffff" text="#2c3a47" style="font-size:13px;">
+
+<div style="background-color:#33475b;color:#ffffff;padding:8px 10px;border-bottom:3px solid #1f5f9e;">
+  <b style="font-size:15px;">OpenStarCloud</b>
+  <span style="color:#a9c4de;font-size:12px;">入口</span>
+</div>
+
+<div id="tip" style="padding:10px;color:#44576a;">正在选择版式, 请稍候。</div>
+
+<div style="padding:0 10px;font-size:12px;">
+  手动选择:
+  <a href="index.html">电脑版</a>
+  <span style="color:#7f93a8;padding:0 4px;">|</span>
+  <a href="mobile.html">手机版</a>
+  <span style="color:#7f93a8;padding:0 4px;">|</span>
+  <a href="compat.html">兼容版</a>
+</div>
+
+<div style="padding:10px;color:#8899aa;font-size:12px;">
+  规则: 地址带 pc=1 一律进电脑版; 否则 UA 命中
+  Android / iPhone / iPad / iPod / Windows Phone / Midp / Symbian 进手机版, 其余进电脑版。
+</div>
+
+<script type="text/javascript">
+var OSC_UA = '';
+try {
+  OSC_UA = String(navigator.userAgent);
+} catch (e1) {
+  OSC_UA = '';
+}
+var OSC_IS_MOBILE = /(Android|iPhone|iPad|iPod|Windows Phone|Midp|Symbian)/i.test(OSC_UA);
+var OSC_QUERY = '';
+try {
+  OSC_QUERY = String(location.search ? location.search : '');
+} catch (e2) {
+  OSC_QUERY = '';
+}
+if (OSC_QUERY.charAt(0) === '?') {
+  OSC_QUERY = OSC_QUERY.substring(1);
+}
+var OSC_WANT_PC = false;
+var OSC_PARTS = OSC_QUERY.split('&');
+var OSC_I;
+for (OSC_I = 0; OSC_I < OSC_PARTS.length; OSC_I++) {
+  if (OSC_PARTS[OSC_I] === 'pc=1') {
+    OSC_WANT_PC = true;
+  }
+}
+var OSC_TARGET = 'index.html';
+if (!OSC_WANT_PC && OSC_IS_MOBILE) {
+  OSC_TARGET = 'mobile.html';
+}
+if (OSC_WANT_PC) {
+  OSC_TARGET = OSC_TARGET + '?pc=1';
+}
+try {
+  var oscTip = document.getElementById('tip');
+  if (oscTip) {
+    oscTip.innerHTML = '正在跳转: ' + OSC_TARGET;
+  }
+} catch (e3) {
+  oscTip = null;
+}
+try {
+  location.replace(OSC_TARGET);
+} catch (e4) {
+  location.href = OSC_TARGET;
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenStarCloud 手机版 v1.1.32</title>
+<script type="text/javascript">var OSC_MODE = 'mobile';</script>
+<style type="text/css">
+html,body { margin:0; padding:0; }
+body { overflow-y:auto; }
+</style>
+</head>
+<body bgcolor="#ffffff" text="#2c3a47" style="font-size:13px;">
+
+<div id="topbar" style="background-color:#33475b;color:#ffffff;padding:5px 8px;border-bottom:3px solid #1f5f9e;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="left">
+      <font color="#ffffff"><b style="font-size:14px;">OpenStarCloud</b></font>
+      <font color="#dce9f7"><span id="siteName" style="font-size:11px;padding-left:4px;">OpenList</span></font>
+    </td>
+    <td align="right" style="font-size:12px;">
+      <a href="../../" title="返回标准版" style="color:#dce9f7;border:1px solid #5b7591;background-color:#3d5470;padding:2px 6px;margin-right:8px;text-decoration:none;"><font color="#ffffff">标准</font></a>
+      <a id="btnRefresh" href="#" style="color:#dce9f7;border:1px solid #5b7591;background-color:#3d5470;padding:2px 6px;margin-right:8px;text-decoration:none;"><font color="#ffffff">刷新</font></a>
+      <a href="index.html?pc=1" style="color:#dce9f7;"><font color="#ffffff">电脑版</font></a>
+    </td>
+  </tr>
+</table>
+</div>
+
+<div id="toolbar" style="padding:4px 8px;background-color:#eef2f7;border-bottom:1px solid #c3cedb;font-size:12px;">
+  <span id="oscWriteBar"></span><a href="search.html" style="color:#1f5f9e;text-decoration:none;">搜索</a>
+</div>
+
+<div id="siteHeader" style="display:none;margin:5px 8px;padding:6px;border:1px solid #dfe6ee;background-color:#f7f9fb;color:#33475b;font-size:12px;">
+  <div id="siteHeaderText" style="font-size:12px;color:#44576a;"></div>
+  <a id="hdrToggle" href="#" onclick="return OSC.toggleNote('hdr');" style="display:none;color:#1f5f9e;font-size:12px;">收起</a>
+</div>
+
+<div id="announce" style="display:none;margin:5px 8px;padding:6px;border:1px solid #dfe6ee;background-color:#fffdf5;color:#5a4b2f;font-size:12px;">
+  <div id="announceOne"></div>
+  <div id="announceFull" style="display:none"></div>
+  <a id="announceToggle" href="#" style="color:#1f5f9e;padding-left:6px;">展开</a>
+</div>
+
+<div id="crumb" style="padding:5px 8px;color:#44576a;font-size:12px;">当前: /</div>
+<div id="msg" style="display:none;padding:6px 8px;margin:6px 8px;color:#8a2b2b;background-color:#fdf0f0;border:1px solid #c98b8b;"></div>
+<div id="opMsg" style="display:none;padding:6px 8px;margin:6px 8px;color:#1f5f3a;background-color:#eef8f1;border:1px solid #8fbf9f;"></div>
+<div id="status" style="display:none;padding:4px 8px;color:#44576a;font-size:12px;">正在初始化</div>
+
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #33475b;border-collapse:collapse;">
+  <tr>
+    <td style="padding:0;">
+      <table id="fileTable" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <thead>
+          <tr style="background-color:#33475b;color:#ffffff;">
+            <th align="left" style="background-color:#33475b;color:#ffffff;font-size:12px;font-weight:bold;padding:6px 8px;text-align:left;border-bottom:1px solid #1c2a38;">名称</th>
+            <th align="right" width="70" style="background-color:#33475b;color:#ffffff;font-size:12px;font-weight:bold;padding:6px 8px;text-align:right;border-bottom:1px solid #1c2a38;border-left:1px solid #4a6076;">大小</th>
+            <th align="right" width="92" style="background-color:#33475b;color:#ffffff;font-size:12px;font-weight:bold;padding:6px 8px;text-align:right;border-bottom:1px solid #1c2a38;border-left:1px solid #4a6076;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="fileBody">
+          <tr><td colspan="3" align="center" style="padding:16px 8px;color:#5a6b7c;">正在加载</td></tr>
+        </tbody>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<div id="pager" style="padding:5px 8px;color:#5a6b7c;font-size:12px;">共 0 项</div>
+
+<div id="readme" style="display:none;margin:5px 8px;padding:6px;border:1px solid #dfe6ee;background-color:#f7f9fb;color:#33475b;font-size:12px;">
+  <div id="readmeTitle" style="font-weight:bold;margin-bottom:2px;">站点说明</div>
+  <div id="readmeText" style="font-size:12px;color:#44576a;"></div>
+  <a id="readmeToggle" href="#" onclick="return OSC.toggleNote('rdm');" style="display:none;color:#1f5f9e;font-size:12px;">收起</a>
+</div>
+
+<div id="aboutbar" style="padding:5px 8px;">
+  <a id="btnAbout" href="#" title="关于本页" onclick="return OSC.toggleAbout();" style="color:#dce9f7;border:1px solid #5b7591;background-color:#3d5470;padding:2px 6px;margin-right:8px;text-decoration:none;">关于</a>
+  <span id="authBar"></span>
+<span style="margin-left:10px;white-space:nowrap;"><a id="langZh" href="#" onclick="return OSC.setLangPref('zh');" style="color:#dce9f7;text-decoration:none;">中文</a><span style="padding:0 4px;">|</span><a id="langEn" href="#" onclick="return OSC.setLangPref('en');" style="color:#dce9f7;text-decoration:none;">English</a></span>
+</div>
+
+<div id="aboutBox" style="display:none;margin:5px 8px;padding:8px;border:1px solid #c3cedb;background-color:#f7f9fb;color:#33475b;font-size:12px;">
+  <b>OpenStarCloud</b>
+  <span id="aboutVersion" style="color:#5a6b7c;padding-left:4px;"></span>
+  <br>
+  站点: <span id="aboutSite">OpenList</span>
+  <br>
+  兼容模式 · 文件浏览 / 下载 / 搜索
+  <br>
+  兼容基线: Windows 95 / IE5.0 及以上
+  <br>
+  <a href="../../" title="返回标准版" style="color:#1f5f9e;">返回标准版</a>
+</div>
+
+<div id="foot" style="padding:8px;color:#8899aa;font-size:12px;">
+  <span id="footStat">共 0 项 · 当前: /</span>
+  <br>
+  <span id="transportNote">传输通道: 未使用</span>
+  <br>
+  <span id="channelInfo">通道: 检测中</span>
+  <br>
+  OpenStarCloud 手机版 - 三列 / ES3 / 登录后可写 / Win95+IE5.0 起
+  <a id="debugClose" href="#" onclick="return OSC.closeDebug();" style="display:none;color:#1f5f9e;padding-left:8px;">关闭调试</a>
+</div>
+
+<iframe id="oscDlFrame" name="oscDlFrame" src="about:blank" style="display:none;width:0;height:0;border:0"></iframe>
+
+<noscript>
+<div style="padding:10px;color:#8a2b2b;">本页面需要启用 JavaScript 才能浏览文件。</div>
+</noscript>
+
+<script type="text/javascript" src="compat.js?v=1.1.34"></script>
+<script type="text/javascript">
+(function () {
+  var l = OSC.getLangPref();
+  var z = document.getElementById('langZh');
+  var e = document.getElementById('langEn');
+  if (z) { z.style.fontWeight = (l === 'zh') ? 'bold' : 'normal'; }
+  if (e) { e.style.fontWeight = (l === 'en') ? 'bold' : 'normal'; }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+_broken_1.0.41/
+shots/
+*.out
+*.err
+conv*.bin
+_bakcheck.py
+index.broken.html
+index.recovered.html
+
+# 恢复过程临时脚本/产物（不属于交付物）
+_*.py
+_*.txt
+_*.json
+_*.js
+!.gitignore
+dom_*.html
+cdp_test.py
+__pycache__/
+
+_snapshots/
+.edge-gap/
+.cdp_*.py
+*.bin

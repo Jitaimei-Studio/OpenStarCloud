@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>OpenStarCloud</title>
+</head>
+<body style="margin:0;background:#0b0f16;color:#8b9bb0;font-family:sans-serif">
+<p style="padding:28px 22px;font-size:14px">正在进入 OpenStarCloud…</p>
+<script>
+/*
+ * 本机自动登录引导页（只在 App 内使用）。
+ * App 把 admin token 放在 URL fragment 里（fragment 不会发给服务器、不进入访问日志），
+ * 这里写入前端使用的 localStorage 键 openstarcloud_token，然后 replace 到首页。
+ * #clear=1 用于清除失效 token、退回游客态。
+ */
+(function () {
+  var hash = String(window.location.hash || '');
+  var tokenMatch = /(?:^#|&)token=([^&]*)/.exec(hash);
+  var clear = /(?:^#|&)clear=1(?:&|$)/.test(hash);
+  var themeMatch = /(?:^#|&)theme=(dark|light)/.exec(hash);
+  var langMatch = /(?:^#|&)lang=(zh|en)/.exec(hash);
+  try {
+    if (clear) {
+      window.localStorage.removeItem('openstarcloud_token');
+      window.sessionStorage.removeItem('openstarcloud_token');
+    }
+    if (themeMatch) {
+      window.localStorage.setItem('openstarcloud_theme', themeMatch[1]);
+    }
+    if (langMatch) {
+      window.localStorage.setItem('openstarcloud_lang', langMatch[1]);
+      window.localStorage.setItem('osc_lang', langMatch[1]);
+      document.cookie = 'osc_lang=' + langMatch[1] + '; path=/; max-age=31536000';
+    }
+    if (tokenMatch && tokenMatch[1]) {
+      var token = decodeURIComponent(tokenMatch[1]);
+      window.localStorage.setItem('openstarcloud_token', token);
+      window.sessionStorage.removeItem('openstarcloud_token');
+    }
+  } catch (e) {
+    /* 隐私模式等场景下忽略，继续进入游客态 */
+  }
+  window.location.replace('/');
+})();
+</script>
+</body>
+</html>

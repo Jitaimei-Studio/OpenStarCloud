@@ -1,0 +1,118 @@
+# ---------------------------------------------------------------------------
+# OpenStarCloud monorepo ignore rules
+# Only ignore build outputs, secrets, logs and local caches; source is kept.
+# ---------------------------------------------------------------------------
+
+# Build outputs / caches
+build/
+dist/
+stage/
+out/
+bin/
+obj/
+.gradle/
+gocache*/
+.gocache*/
+__pycache__/
+*.py[cod]
+*.pyo
+node_modules/
+.p16lib/
+.backend*/
+
+# The Android backend embeds public/dist (//go:embed all:dist); keep that one.
+!osc-android/backend/public/dist/
+!osc-android/backend/public/dist/**
+
+# Compiled binaries / packages
+*.exe
+*.apk
+*.msi
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.o
+*.nupkg
+*.7z
+*.zip
+*.tar.gz
+*.tgz
+*.deb
+*.rpm
+*.dmg
+*.pkg
+*.pdb
+
+# Secrets and local configuration
+config.json
+local.properties
+.env
+.env.*
+secrets.json
+credentials.json
+*.db
+*.sqlite
+*.sqlite3
+*.keystore
+*.jks
+*.pem
+*.key
+*.pfx
+frpc-osc.toml
+frpc-osc.ini
+frpc-osc.service
+get_frpc_386.py
+
+# Logs, backups, generated test output
+logs/
+*.log
+*.out
+*.err
+*.bak*
+*.tmp
+*.swp
+*.orig
+*.rej
+
+# Browser profiles / snapshots / release packages from the old working copy
+.edge-*/
+.workbuddy/
+_snapshots/
+_broken_*/
+_migrate_from_c3/
+compat-dev/
+web_backup_*/
+shots/
+shared-apk/
+_netfx_unpack/
+apks/
+tools/7z/
+tools/nsis/
+tools/wix/
+tools/InnoSetup/
+tools/innoextract/
+tools/tcc/
+legacy/tools/InnoSetup/
+legacy/deps/
+osc-desktop/backend/
+osc-desktop/linux/vendor/
+osc-desktop/linux/dist/
+osc-desktop/legacy/dist/
+osc-desktop/dist/
+osc-desktop/build/
+osc-android/dist/
+osc-android/build/
+osc-android/app/build/
+osc-android/app/src/main/jniLibs/
+osc-android/docs/verify/*
+!osc-android/docs/verify/README.md
+osc-web/vendor/pdfjs/_backup_110/
+*_backup*/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

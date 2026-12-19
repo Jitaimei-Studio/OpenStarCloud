@@ -1,0 +1,38 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<title>img-test2 JS 插入 v1.1.32</title>
+</head>
+<body bgcolor="#ffffff" style="margin:0;padding:8px;">
+<p style="font-family:arial;font-size:13px;margin:0 0 8px 0;">
+img-test2：同样的 URL，改成 JS 建 img、设 src、appendChild 插入（模拟预览页做法）。
+</p>
+<div id="box" style="border:1px solid #9aa7b4;padding:8px;">（等待 JS 插入图片）</div>
+<script type="text/javascript">
+var TEST_URL = "/api/preview/page?path=%2F2024%E7%BA%A7%E6%96%B0%E4%B9%9D%E5%B9%B4%E7%BA%A7%2F%E6%94%BF%E6%B2%BB%2F%E4%B8%83%E5%B9%B4%E7%BA%A7%E6%97%B6%E6%9C%9F%E6%96%87%E4%BB%B6%2F%E4%B8%83%E4%B8%8A%E6%96%B0%E6%95%99%E6%9D%90%20%E7%AC%AC%E4%BA%8C%E5%8D%95%E5%85%83%20%E6%88%90%E9%95%BF%E7%9A%84%E6%97%B6%E7%A9%BA%EF%BC%88%E5%A4%8D%E4%B9%A0%E8%AF%BE%E4%BB%B6.pptx&page=1&w=800";
+var box = document.getElementById('box');
+var img = document.createElement('img');
+var note = document.getElementById('note');
+img.setAttribute('width', '100%');
+img.border = '1';
+img.alt = 'pptx page 1';
+img.onerror = function () {
+  box.innerHTML = '';
+  box.appendChild(document.createTextNode('JS 插入后加载失败: ' + TEST_URL.substring(0, 60)));
+};
+img.onload = function () {
+  var t = document.getElementById('loaded');
+  if (t) {
+    t.innerHTML = '';
+    t.appendChild(document.createTextNode('onload 已触发, 图片宽 ' + img.width + ' 高 ' + img.height));
+  }
+};
+box.appendChild(img);
+img.src = TEST_URL;
+</script>
+<p id="loaded" style="font-family:arial;font-size:12px;color:#44576a;"></p>
+</body>
+</html>

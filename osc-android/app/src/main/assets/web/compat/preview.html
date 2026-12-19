@@ -1,0 +1,655 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenStarCloud 预览 v1.1.32</title>
+<script type="text/javascript">var OSC_MODE = 'preview';</script>
+<style type="text/css">
+body { margin: 0; padding: 0; background-color: #ffffff; color: #2c3a47; font-family: Tahoma, Arial, "Microsoft YaHei", "SimSun", sans-serif; font-size: 13px; }
+.bar { background-color: #33475b; color: #ffffff; padding: 6px 10px; border-bottom: 3px solid #1f5f9e; }
+.bar a { color: #dce9f7; text-decoration: none; }
+.box { margin: 8px; border: 1px solid #9aa7b4; background-color: #f7f9fb; padding: 8px; }
+.box pre { margin: 0; }
+.text { padding: 8px; background-color: #ffffff; border: 1px solid #c3cedb; font-family: "Courier New", Courier, monospace; font-size: 12px; white-space: pre; overflow: auto; }
+.nav { margin: 8px; color: #44576a; }
+.nav a { color: #1f5f9e; }
+.mono { font-family: "Courier New", Courier, monospace; }
+.tip { color: #5a6b7c; font-size: 12px; margin-top: 4px; }
+.err { color: #8a2b2b; }
+.err-title { font-weight: bold; font-size: 14px; margin: 0 0 4px 0; }
+.err-line { color: #5a4b2f; font-size: 12px; margin: 2px 0; word-wrap: break-word; word-break: break-all; }
+.err-actions { margin-top: 8px; }
+.err-actions a.ebtn { display: inline-block; margin: 0 8px 4px 0; padding: 3px 8px; border: 1px solid #9aa7b4; background-color: #ffffff; color: #1f5f9e; text-decoration: none; font-size: 12px; }
+#content iframe { width: 100%; border: 1px solid #9aa7b4; }
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      <td align="left"><font color="#ffffff"><b>OpenStarCloud 预览</b></font></td>
+      <td align="right">
+        <a href="#" id="pvDownload">下载</a>
+        <span style="color:#7f93a8;padding:0 4px;">|</span>
+        <a href="#" id="pvOpen" target="_blank">用其他应用打开</a>
+        <span style="color:#7f93a8;padding:0 4px;">|</span>
+        <a href="index.html" id="backLink">返回列表</a>
+      </td>
+    </tr>
+  </table>
+</div>
+
+<div class="box" id="info">正在加载…</div>
+<div class="box" id="content" style="display:none"></div>
+<div class="nav" id="nav" style="display:none"></div>
+<div class="box err" id="err" style="display:none"></div>
+
+<iframe id="oscDlFrame" name="oscDlFrame" src="about:blank" style="display:none;width:0;height:0;border:0"></iframe>
+
+<script type="text/javascript" src="compat.js?v=1.1.34"></script>
+<script type="text/javascript">
+
+var pvPath = '';
+var pvSign = '';
+var pvType = '';
+var pvSrc = '';
+var pvPage = 1;
+var pvDl = '';
+var pvTextLimit = 200000;
+
+/* 极简 query 解析: 不用 indexOf / JSON, 全手写 */
+function qsValue(q, name) {
+  var s = (q.charAt(0) === '?') ? q.substring(1) : q;
+  var parts = (s === '') ? [] : s.split('&');
+  var i;
+  var eq;
+  for (i = 0; i < parts.length; i++) {
+    eq = parts[i].split('=');
+    if (eq[0] === name) {
+      return (eq.length > 1) ? eq[1] : '';
+    }
+  }
+  return '';
+}
+
+/* 小写化: 不用 String.prototype.toLowerCase(基线禁用) */
+function lc(s) {
+  var out = '';
+  var i;
+  var c;
+  for (i = 0; i < s.length; i++) {
+    c = s.charCodeAt(i);
+    if (c >= 65 && c <= 90) {
+      c = c + 32;
+    }
+    out = out + String.fromCharCode(c);
+  }
+  return out;
+}
+
+/* type 归一: 列表可能直接传扩展名(docx / pptx 等), 统一归到 office; pdf 保持 */
+function normType(t) {
+  var s = lc(t);
+  if (s === 'doc' || s === 'docx' || s === 'xls' || s === 'xlsx' ||
+      s === 'ppt' || s === 'pptx' || s === 'odt') {
+    return 'office';
+  }
+  if (s === 'pdf') {
+    return 'pdf';
+  }
+  if (s === 'image' || s === 'text' || s === 'office') {
+    return s;
+  }
+  return s === '' ? '' : s;
+}
+
+function decode(v) {
+  var d;
+  if (v === '') {
+    return '';
+  }
+  d = OSC.utf8Decode(v);
+  return (d === null) ? v : d;
+}
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, text) {
+  var el = byId(id);
+  if (el) {
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode(String(text)));
+  }
+}
+
+function showInfo(text) {
+  var box = byId('info');
+  if (box) {
+    box.innerHTML = '';
+    box.appendChild(document.createTextNode(String(text)));
+    box.style.display = '';
+  }
+  OSC.applyI18n();
+}
+
+function showErr(text) {
+  var box = byId('err');
+  if (box) {
+    box.innerHTML = '';
+    box.appendChild(document.createTextNode(String(text)));
+    box.style.display = '';
+  }
+}
+
+function showContent() {
+  var c = byId('content');
+  if (c) {
+    c.style.display = '';
+  }
+}
+
+function clearNode(node) {
+  while (node.firstChild) {
+    node.removeChild(node.firstChild);
+  }
+}
+
+function pvListHref() {
+  var b = byId('backLink');
+  return (b && b.href) ? b.href : 'index.html';
+}
+
+function addErrAction(parent, label, href) {
+  var a = document.createElement('a');
+  a.className = 'ebtn';
+  a.href = href;
+  a.appendChild(document.createTextNode(label));
+  parent.appendChild(a);
+  return a;
+}
+
+/* 预览失败卡片: 页内显示, 不用 alert; 手机上原因和按钮同屏 */
+function showPreviewError(title, lines) {
+  var box = byId('err');
+  var content = byId('content');
+  var nav = byId('nav');
+  var h;
+  var line;
+  var actions;
+  var i;
+  if (!box) {
+    return;
+  }
+  if (content) {
+    content.style.display = 'none';
+  }
+  if (nav) {
+    nav.style.display = 'none';
+  }
+  clearNode(box);
+  h = document.createElement('div');
+  h.className = 'err-title';
+  h.appendChild(document.createTextNode(String(title)));
+  box.appendChild(h);
+  for (i = 0; i < lines.length; i++) {
+    line = document.createElement('div');
+    line.className = 'err-line';
+    line.appendChild(document.createTextNode(String(lines[i])));
+    box.appendChild(line);
+  }
+  actions = document.createElement('div');
+  actions.className = 'err-actions';
+  addErrAction(actions, '返回列表', pvListHref());
+  if (pvDl !== '') {
+    addErrAction(actions, '下载原文件', pvDl);
+  }
+  box.appendChild(actions);
+  box.style.display = '';
+  OSC.applyI18n();
+  var info = byId('info');
+  if (info) {
+    info.style.display = 'none';
+  }
+}
+
+function shortUrl(url) {
+  var u = String(url);
+  if (u.length > 110) {
+    u = u.substring(0, 110) + '…';
+  }
+  return u;
+}
+
+function shortReason(text) {
+  var t = OSC.localizeMessage ? OSC.localizeMessage(text) : String(text);
+  t = String(t).replace(/\s+/g, ' ');
+  if (t.length > 180) {
+    t = t.substring(0, 180) + '…';
+  }
+  return t;
+}
+
+var pvExistsKnown = null;
+var pvFailBusy = false;
+
+/* 文件是否存在: 用 /api/fs/get 探测, 供错误卡片打印 */
+function pvCheckExists(cb) {
+  if (pvExistsKnown !== null) {
+    cb(pvExistsKnown);
+    return;
+  }
+  OSC.api('POST', '/api/fs/get', OSC.toJSONString({ path: pvPath, password: '' }), function (r) {
+    pvExistsKnown = (r.ok === true);
+    cb(pvExistsKnown);
+  });
+}
+
+/* 降级: /api/preview/page 失败 -> /api/preview/convert 出 PDF -> iframe */
+function renderPdfFallback(url) {
+  var box = byId('content');
+  var fr;
+  var tip;
+  if (!box) {
+    return;
+  }
+  clearNode(box);
+  fr = document.createElement('iframe');
+  fr.src = url;
+  fr.setAttribute('width', '100%');
+  fr.setAttribute('height', isMobileView() ? '420' : '620');
+  fr.setAttribute('frameborder', '0');
+  box.appendChild(fr);
+  tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.appendChild(document.createTextNode('已切换为服务端 PDF 转换预览；若无法显示，请 '));
+  addLink(tip, '下载 PDF', url);
+  if (pvDl !== '') {
+    tip.appendChild(document.createTextNode(' 或 '));
+    addLink(tip, '下载原文件', pvDl);
+  }
+  box.appendChild(tip);
+  showContent();
+  showInfo('PDF 转换预览 · ' + pvPath);
+}
+
+function previewFail(pageUrl, kind) {
+  var infoText;
+  if (pvFailBusy) {
+    return;
+  }
+  pvFailBusy = true;
+  if (kind === 'text') {
+    infoText = '文本读取失败，正在检查文件…';
+  } else if (kind === 'image') {
+    infoText = '图片加载失败，正在检查文件…';
+  } else {
+    infoText = '第 ' + pvPage + ' 页加载失败，正在检查文件…';
+  }
+  showInfo(infoText);
+  OSC.probeUrl(pageUrl, function (status, text) {
+    var reason = shortReason(text);
+    pvCheckExists(function (exists) {
+      var lines;
+      if (!exists) {
+        pvFailBusy = false;
+        lines = [
+          '文件路径: ' + pvPath,
+          '请求路径: ' + shortUrl(pageUrl),
+          '文件是否存在: 否',
+          '接口返回: ' + (status ? ('HTTP ' + status + (reason ? ' ' + reason : '')) : '无响应')
+        ];
+        showPreviewError('文件不存在或已被移动', lines);
+        return;
+      }
+      if (kind === 'pdf' || kind === 'office') {
+        var conv = '/api/preview/convert?path=' + OSC.utf8Encode(pvPath) +
+          '&_t=' + new Date().getTime();
+        OSC.probeUrl(conv, function (cstatus, ctext) {
+          var creason = shortReason(ctext);
+          if (cstatus === 200) {
+            pvFailBusy = false;
+            renderPdfFallback(conv);
+            return;
+          }
+          pvFailBusy = false;
+          showPreviewError('无法在线转换', [
+            '文件路径: ' + pvPath,
+            '请求路径: ' + shortUrl(pageUrl),
+            '文件是否存在: 是',
+            '页面接口: HTTP ' + status + (reason ? ' ' + reason : ''),
+            '转换接口: HTTP ' + cstatus + (creason ? ' ' + creason : '')
+          ]);
+        }, true);
+        return;
+      }
+      pvFailBusy = false;
+      showPreviewError('无法在线预览', [
+        '文件路径: ' + pvPath,
+        '请求路径: ' + shortUrl(pageUrl),
+        '文件是否存在: 是',
+        '接口返回: HTTP ' + status + (reason ? ' ' + reason : '')
+      ]);
+    });
+  });
+}
+
+function addLink(parent, label, href) {
+  var a = document.createElement('a');
+  a.href = href;
+  a.appendChild(document.createTextNode(label));
+  parent.appendChild(a);
+  return a;
+}
+
+/* 路径归一: 保证前导 /, 去掉重复斜杠; 只做一次, 不改大小写和转义 */
+function normPreviewPath(p) {
+  var s = String(p);
+  var out = '';
+  var i;
+  var c;
+  var prevSlash = false;
+  if (s === '') {
+    return '/';
+  }
+  for (i = 0; i < s.length; i++) {
+    c = s.charAt(i);
+    if (c === '/') {
+      if (prevSlash) {
+        continue;
+      }
+      prevSlash = true;
+    } else {
+      prevSlash = false;
+    }
+    out = out + c;
+  }
+  if (out.charAt(0) !== '/') {
+    out = '/' + out;
+  }
+  return out;
+}
+
+function pageHref(n) {
+  var u = 'preview.html?path=' + OSC.utf8Encode(pvPath) + '&type=' + OSC.utf8Encode(pvType);
+  if (pvSign !== '') {
+    u = u + '&sign=' + OSC.utf8Encode(pvSign);
+  }
+  u = u + '&page=' + n;
+  return u;
+}
+
+/* 子串查找: 手写循环, 不用内建查找方法 */
+function contains(s, sub) {
+  var i;
+  var j;
+  var ok;
+  var n = sub.length;
+  if (n === 0) {
+    return true;
+  }
+  for (i = 0; i + n <= s.length; i++) {
+    ok = true;
+    for (j = 0; j < n; j++) {
+      if (s.charAt(i + j) !== sub.charAt(j)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* 手机优先看 UA(手机按 980 布局时 clientWidth 不可靠), 否则再看宽度 */
+function isMobileView() {
+  var ua = (navigator && navigator.userAgent) ? String(navigator.userAgent) : '';
+  var u = lc(ua);
+  var de;
+  var w = 0;
+  if (contains(u, 'mobile') || contains(u, 'android') || contains(u, 'iphone') ||
+      contains(u, 'ipad') || contains(u, 'windows phone') || contains(u, 'opera mini')) {
+    return true;
+  }
+  de = (window.OSC && OSC.rootEl) ? OSC.rootEl() : document.body;
+  if (de && de.clientWidth) {
+    w = de.clientWidth;
+  }
+  if (!(w > 0) && document.body && document.body.clientWidth) {
+    w = document.body.clientWidth;
+  }
+  if (!(w > 0)) {
+    w = 1024;
+  }
+  return w < 768;
+}
+
+/* ---- 图片 ---- */
+function renderImage(url) {
+  var box = byId('content');
+  var img = document.createElement('img');
+  var tip;
+  img.border = '1';
+  img.alt = '图片预览';
+  if (isMobileView()) {
+    img.setAttribute('width', '100%');
+  }
+  img.onerror = function () {
+    previewFail(url, 'image');
+  };
+  img.src = url;
+  box.appendChild(img);
+  tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.appendChild(document.createTextNode('单击图片可看原图, 或 '));
+  addLink(tip, '直接下载', pvDl !== '' ? pvDl : url);
+  box.appendChild(tip);
+  showContent();
+  showInfo('图片预览 · ' + pvPath);
+}
+
+/* ---- 纯文本 ---- */
+function renderText(url) {
+  var pre;
+  var box = byId('content');
+  var got = function (text, err) {
+    var t;
+    if (err !== '') {
+      previewFail(url, 'text');
+      return;
+    }
+    t = (text === null || typeof text === 'undefined') ? '' : String(text);
+    if (t.length > 0 && t.charCodeAt(0) === 65279) {
+      t = t.substring(1);
+    }
+    if (t.length > pvTextLimit) {
+      t = t.substring(0, pvTextLimit) + '\n\n… (文件较大, 只显示前 ' + pvTextLimit + ' 个字符)';
+    }
+    pre = document.createElement('pre');
+    pre.className = 'text';
+    pre.appendChild(document.createTextNode(t));
+    box.appendChild(pre);
+    showContent();
+    showInfo('纯文本预览 · ' + pvPath + ' · ' + t.length + ' 字符');
+  };
+  showInfo('正在读取文本…');
+  OSC.fetchText(url, got);
+}
+
+/* ---- PDF / Office: 服务端出图, 一页一张 ---- */
+function renderPaged(kind) {
+  var box = byId('content');
+  var nav = byId('nav');
+  var img = document.createElement('img');
+  /* 出图接口地址: 默认同源 /api/preview/page, 可用 window.OSC_PREVIEW_BASE 覆盖(联调用) */
+  var apiBase = window.OSC_PREVIEW_BASE ? String(window.OSC_PREVIEW_BASE) : '/api/preview/page';
+  var url = apiBase + '?path=' + OSC.utf8Encode(normPreviewPath(pvPath)) +
+    '&page=' + pvPage + '&w=800';
+  window.__OSC_PV_URL__ = url;
+  img.border = '1';
+  img.alt = '第 ' + pvPage + ' 页';
+  if (isMobileView()) {
+    img.setAttribute('width', '100%');
+  }
+  img.onload = function () {
+    window.__OSC_ERR__ = '';
+  };
+  img.onerror = function () {
+    window.__OSC_ERR__ = 'preview img failed: ' + url;
+    previewFail(url, kind);
+  };
+  img.src = url;
+  box.appendChild(img);
+  showContent();
+
+  nav.innerHTML = '';
+  if (pvPage > 1) {
+    addLink(nav, '上一页', pageHref(pvPage - 1));
+    nav.appendChild(document.createTextNode('  '));
+  }
+  nav.appendChild(document.createTextNode('第 ' + pvPage + ' 页  '));
+  addLink(nav, '下一页', pageHref(pvPage + 1));
+  nav.appendChild(document.createTextNode('  '));
+  if (pvDl !== '') {
+    addLink(nav, '下载原文件', pvDl);
+  }
+  nav.style.display = '';
+  showInfo((kind === 'pdf' ? 'PDF' : 'Office') + ' 预览 · ' + pvPath + ' · 第 ' + pvPage + ' 页');
+}
+
+/* ---- 其它: 只能下载 ---- */
+function renderDownloadOnly(reason) {
+  var box = byId('content');
+  if (pvDl === '') {
+    showErr('没有可用的下载地址 (缺少 path 参数)。');
+    return;
+  }
+  box.appendChild(document.createTextNode(reason + ' '));
+  addLink(box, '下载文件', pvDl);
+  showContent();
+  showInfo('不支持在线预览 · ' + pvPath);
+}
+
+/* 下载按钮: 走隐藏 iframe, 预览页不跳走 */
+function pvDownloadClick() {
+  if (pvDl === '') {
+    return false;
+  }
+  if (window.OSC && OSC.startDownload) {
+    OSC.startDownload(pvPath, pvSign);
+  } else {
+    location.href = pvDl;
+  }
+  return false;
+}
+
+function boot() {
+  var q = String(location.search ? location.search : '');
+  pvPath = decode(qsValue(q, 'path'));
+  pvSign = decode(qsValue(q, 'sign'));
+  pvType = decode(qsValue(q, 'type'));
+  pvSrc = decode(qsValue(q, 'src'));
+  pvType = normType(pvType);
+  pvPage = parseInt(qsValue(q, 'page'), 10);
+  if (!(pvPage > 0)) {
+    pvPage = 1;
+  }
+  if (pvPath !== '') {
+    pvPath = normPreviewPath(pvPath);
+  }
+  if (pvType === '' && pvPath !== '') {
+    pvType = OSC.previewKind(pvPath);
+  }
+  var mkDl = OSC.buildDownloadUrl;
+  /* 没带 sign 时先向 /api/fs/get 要一个, 否则 /d/ 对私有文件返回 401 */
+  if (pvPath !== '' && pvSign === '') {
+    OSC.api('POST', '/api/fs/get', OSC.toJSONString({ path: pvPath, password: '' }), function (r) {
+      if (r.ok && r.data && r.data.sign) {
+        pvSign = String(r.data.sign);
+      }
+    });
+  }
+  pvDl = (pvPath !== '') ? mkDl(pvPath, pvSign) : '';
+  var dlA = byId('pvDownload');
+  var openA = byId('pvOpen');
+  if (pvDl === '') {
+    if (dlA) { dlA.style.display = 'none'; }
+    if (openA) { openA.style.display = 'none'; }
+  } else {
+    if (dlA) {
+      dlA.href = pvDl;
+      dlA.onclick = pvDownloadClick;
+    }
+    if (openA) {
+      openA.href = pvDl;
+    }
+  }
+  if (pvPath !== '') {
+    document.title = '预览 ' + pvPath + ' v1.1.32';
+    /* 返回列表时回到文件所在目录 */
+    var dir = '/';
+    var cut = -1;
+    var i;
+    for (i = pvPath.length - 1; i >= 0; i--) {
+      if (pvPath.charAt(i) === '/') {
+        cut = i;
+        break;
+      }
+    }
+    if (cut > 0) {
+      dir = pvPath.substring(0, cut);
+    }
+    var back = byId('backLink');
+    if (back) {
+      back.href = 'index.html#' + OSC.encodePath(dir);
+    }
+  } else {
+    document.title = '预览 v1.1.32';
+  }
+
+  if (pvType === 'image') {
+    renderImage(pvSrc !== '' ? pvSrc : pvDl);
+    return;
+  }
+  if (pvType === 'text') {
+    renderText(pvSrc !== '' ? pvSrc : pvDl);
+    return;
+  }
+  if (pvType === 'pdf' || pvType === 'office') {
+    renderPaged(pvType);
+    return;
+  }
+  renderDownloadOnly('该类型不支持在线预览。');
+}
+
+boot();
+OSC.applyI18n();
+</script>
+
+<div style="margin:8px;padding:4px 0;font-size:12px;color:#5a6b7c;">
+  <a href="index.html" style="color:#1f5f9e;text-decoration:none;">关于</a>
+  <span style="color:#9aa7b4;padding:0 4px;">|</span>
+  <a href="#" id="langZh" onclick="return OSC.setLangPref('zh');" style="color:#1f5f9e;text-decoration:none;">中文</a>
+  <span style="color:#9aa7b4;padding:0 4px;">|</span>
+  <a href="#" id="langEn" onclick="return OSC.setLangPref('en');" style="color:#1f5f9e;text-decoration:none;">English</a>
+</div>
+<script type="text/javascript">
+(function () {
+  var l = OSC.getLangPref();
+  var z = document.getElementById('langZh');
+  var e = document.getElementById('langEn');
+  if (z) { z.style.fontWeight = (l === 'zh') ? 'bold' : 'normal'; }
+  if (e) { e.style.fontWeight = (l === 'en') ? 'bold' : 'normal'; }
+  OSC.applyI18n();
+})();
+</script>
+
+</body>
+</html>

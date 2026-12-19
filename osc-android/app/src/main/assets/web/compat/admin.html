@@ -1,0 +1,1963 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenStarCloud 登录 v1.1.32</title>
+<script type="text/javascript">var OSC_NOAUTO = 1; var OSC_MODE = 'compat';</script>
+<style type="text/css">
+html,body { margin:0; padding:0; }
+body { background-color:#ffffff; color:#2c3a47; font-family:Tahoma,Arial,"Microsoft YaHei","SimSun",sans-serif; font-size:13px; }
+h2 { font-size:15px; margin:0 0 6px 0; color:#33475b; }
+.nav { padding:6px 10px; background-color:#eef2f7; border-bottom:1px solid #c3cedb; font-size:12px; }
+.nav a { color:#1f5f9e; text-decoration:none; }
+.nav a.on { font-weight:bold; color:#0f3f73; text-decoration:underline; }
+.pane { padding:8px 10px; }
+.filetbl { border-collapse:collapse; width:100%; background-color:#ffffff; margin-bottom:8px; }
+.filetbl th { background-color:#33475b; color:#ffffff; border-bottom:1px solid #1c2a38; font-size:12px; font-weight:bold; padding:6px 8px; text-align:left; }
+.filetbl td { border-bottom:1px solid #e6ebf0; padding:5px 8px; font-size:12px; vertical-align:top; }
+.formtbl { border-collapse:collapse; margin:4px 0; }
+.formtbl td { padding:4px 6px; font-size:12px; vertical-align:middle; }
+.formtbl td.lbl { color:#44576a; font-weight:bold; text-align:right; }
+.msg { margin:6px 0; padding:5px 8px; border:1px solid #c3cedb; background-color:#f7f9fb; color:#44576a; font-size:12px; }
+.bad { border:1px solid #c98b8b; background-color:#fdf0f0; color:#8a2b2b; }
+.ok { border:1px solid #8fbf9f; background-color:#eef8f1; color:#1f5f3a; }
+.box { border:1px solid #c3cedb; background-color:#f7f9fb; padding:8px; margin-top:8px; }
+.errline { margin:6px 0; padding:5px 8px; border:1px solid #c98b8b; background-color:#fdf0f0; color:#8a2b2b; font-size:12px; }
+.okline { margin:6px 0; padding:5px 8px; border:1px solid #8fbf9f; background-color:#eef8f1; color:#1f5f3a; font-size:12px; }
+.hint { color:#8899aa; font-size:11px; margin-top:2px; }
+.formtbl.form1 td.lbl { width:180px; }
+.secrow { padding-top:8px; border-top:1px solid #dfe6ee; color:#33475b; }
+</style>
+</head>
+<body bgcolor="#ffffff" text="#2c3a47">
+
+<div style="background-color:#33475b;color:#ffffff;padding:8px 10px;border-bottom:3px solid #1f5f9e;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="left"><b style="font-size:15px;">OpenStarCloud</b>
+      <span id="adminBadge" style="color:#a9c4de;font-size:12px;padding-left:6px;"></span></td>
+    <td align="right" style="font-size:12px;">
+      <div>
+        <span id="who" style="color:#a9c4de;">未登录</span>
+        <span style="color:#7f93a8;padding:0 4px;">|</span>
+        <a href="index.html" style="color:#dce9f7;">文件浏览</a>
+        <span style="color:#7f93a8;padding:0 4px;">|</span>
+        <a href="#" onclick="return adminLogout();" style="color:#dce9f7;">退出</a>
+      </div>
+    </td>
+  </tr>
+</table>
+</div>
+
+<!-- 登录 -->
+<div id="loginBox" class="pane" style="display:none">
+  <h2>登录</h2>
+  <div class="msg">用 OpenList 账号登录。token 存 cookie（osc_token），7 天有效；IE5 没有浏览器本地存储。</div>
+  <form id="loginForm" onsubmit="return adminLogin();">
+  <table class="formtbl" cellpadding="0" cellspacing="0" border="0">
+    <tr><td class="lbl">用户名</td><td><input type="text" id="lgUser" size="20" value="admin"></td></tr>
+    <tr><td class="lbl">密码</td><td><input type="password" id="lgPass" size="20"></td></tr>
+    <tr><td class="lbl">动态码</td><td><input type="text" id="lgOtp" size="10"> <span style="color:#8899aa;">两步验证才需要</span></td></tr>
+    <tr><td class="lbl">&nbsp;</td><td><input type="submit" value="登录"> </td></tr>
+  </table>
+  </form>
+  <div id="loginMsg" class="msg" style="display:none"></div>
+</div>
+
+<!-- 面板 -->
+<div id="panel" style="display:none">
+  <div class="nav" id="navBar">
+    <a href="#" id="navUsers" onclick="return adminTab('users');">用户</a>
+    <span style="color:#7f93a8;padding:0 5px;">|</span>
+    <a href="#" id="navStorage" onclick="return adminTab('storage');">存储</a>
+    <span style="color:#7f93a8;padding:0 5px;">|</span>
+    <a href="#" id="navSettings" onclick="return adminTab('settings');">站点设置</a>
+    <span style="color:#7f93a8;padding:0 5px;">|</span>
+    <a href="index.html">文件浏览</a>
+  </div>
+  <div id="adminMsg" class="msg" style="display:none"></div>
+
+  <!-- 用户 -->
+  <div id="tabUsers" class="pane" style="display:none">
+    <h2>用户管理</h2>
+    <div id="userMsg" class="msg">读取中…</div>
+    <table class="filetbl" cellpadding="0" cellspacing="0" border="0">
+      <thead>
+        <tr><th width="50">ID</th><th>用户名</th><th width="80">角色</th><th width="90">权限位</th><th width="80">状态</th><th width="120">操作</th></tr>
+      </thead>
+      <tbody id="userBody"></tbody>
+    </table>
+    <div class="box">
+      <h2 id="userFormTitle">新建用户</h2>
+      <input type="hidden" id="ufId" value="">
+      <input type="hidden" id="ufSso" value="">
+      <table class="formtbl" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td class="lbl">用户名</td><td><input type="text" id="ufName" size="18" value=""></td>
+          <td class="lbl">密码</td><td><input type="password" id="ufPass" size="18" value=""> <span style="color:#8899aa;">编辑时留空不改</span></td>
+        </tr>
+        <tr>
+          <td class="lbl">角色</td>
+          <td><select id="ufRole"><option value="0">普通用户</option><option value="1">访客</option><option value="2">管理员</option></select></td>
+          <td class="lbl">权限位</td><td><input type="text" id="ufPerm" size="10" value="0"></td>
+        </tr>
+        <tr>
+          <td class="lbl">基础路径</td><td><input type="text" id="ufBase" size="18" value="/"></td>
+          <td class="lbl">状态</td><td><input type="checkbox" id="ufDisabled"> 禁用 <input type="checkbox" id="ufLdap"> 允许 LDAP</td>
+        </tr>
+        <tr>
+          <td class="lbl">&nbsp;</td>
+          <td colspan="3">
+            <input type="button" value="保存用户" onclick="return adminUserSave();">
+            <input type="button" value="新建(清空)" onclick="return adminUserNew();">
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- 存储 -->
+  <div id="tabStorage" class="pane" style="display:none">
+    <h2>存储管理</h2>
+    <div id="storageMsg" class="msg">读取中…</div>
+    <table class="filetbl" cellpadding="0" cellspacing="0" border="0">
+      <thead>
+        <tr><th width="50">ID</th><th>挂载路径</th><th width="120">驱动</th><th width="80">状态</th><th>备注</th><th width="150">操作</th></tr>
+      </thead>
+      <tbody id="storageBody"></tbody>
+    </table>
+    <div class="box">
+      <h2>新建存储</h2>
+      <div id="storageAlert" class="msg" style="display:none"></div>
+      <div id="storageErr" class="errline" style="display:none"></div>
+      <div id="storageOk" class="okline" style="display:none"></div>
+      <table class="formtbl form1" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td class="lbl">驱动 *</td>
+          <td>
+            <select id="sfDriver" style="width:320px" onchange="return onDriverChange();"></select>
+            <div class="hint" id="sfDriverHint">选择驱动后自动加载配置字段</div>
+          </td>
+        </tr>
+        <tr>
+          <td class="lbl">挂载路径 *</td>
+          <td>
+            <input type="text" id="sfMount" size="34" value="">
+            <select id="sfMountPreset" onchange="return onMountPreset();">
+              <option value="">常用路径…</option>
+              <option value="/照片">/照片</option>
+              <option value="/文档">/文档</option>
+              <option value="/视频">/视频</option>
+              <option value="/音乐">/音乐</option>
+              <option value="/备份">/备份</option>
+              <option value="/其他">/其他</option>
+            </select>
+            <div class="hint">可手动输入；已存在的挂载路径会冲突，保存前自动检查。</div>
+          </td>
+        </tr>
+        <tr>
+          <td class="lbl">备注</td>
+          <td><input type="text" id="sfRemark" size="46" value=""></td>
+        </tr>
+        <tr>
+          <td class="lbl">创建后禁用</td>
+          <td><input type="checkbox" id="sfDisabled"> 是（先禁用，确认配置后再到列表启用）</td>
+        </tr>
+        <tr>
+          <td colspan="2" class="secrow"><a href="#" id="sfCommonToggle" onclick="return toggleStorageCommon();">显示通用选项</a></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <div id="commonBox" style="display:none">
+              <table class="formtbl form1" width="100%" cellpadding="0" cellspacing="0" border="0"><tbody id="commonBody"></tbody></table>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" class="secrow"><b>驱动配置</b> <span class="hint" id="sfFieldsLoading"></span></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <table class="formtbl form1" width="100%" cellpadding="0" cellspacing="0" border="0"><tbody id="driverBody"></tbody></table>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" class="secrow">
+            <input type="button" value="新建存储" onclick="return adminStorageCreate();">
+            <span class="hint" id="sfBusy"></span>
+          </td>
+        </tr>
+      </table>
+      <div class="msg">目录选择只对 Local 驱动开放；其它驱动的路径是远端路径，请按字段说明填写。删除存储不可撤销。</div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div id="tabSettings" class="pane" style="display:none">
+    <h2>站点设置</h2>
+    <div id="settingMsg" class="msg">读取中…</div>
+    <div class="box">
+      <table class="formtbl" cellpadding="0" cellspacing="0" border="0">
+        <tr><td class="lbl">站点名称</td><td><input type="text" id="stTitle" size="46" value=""></td></tr>
+        <tr><td class="lbl">公告</td><td><textarea id="stAnnounce" rows="5" cols="64"></textarea></td></tr>
+        <tr><td class="lbl">图标地址</td><td><input type="text" id="stLogo" size="64" value=""><div class="hint">站点左上角图标地址</div></td></tr>
+        <tr><td class="lbl">标签页图标</td><td><input type="text" id="stFavicon" size="64" value=""><div class="hint">浏览器标签页图标地址，建议 32×32</div></td></tr>
+        <tr><td class="lbl">&nbsp;</td><td><input type="button" value="保存设置" onclick="return adminSettingSave();"></td></tr>
+      </table>
+      <div class="msg">保存时会把整组设置原样回传，只改上面四项的值。</div>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript" src="compat.js?v=1.1.34"></script>
+<script type="text/javascript" src="driver-i18n.js?v=1.1.34"></script>
+<script type="text/javascript">
+
+var adminMe = null;
+var adminTabName = 'users';
+var settingsCache = null;
+
+/* ================= 中英切换 =================
+ * cookie osc_lang=zh|en; 无 cookie 时跟随浏览器语言(navigator.userLanguage / language).
+ * 词表与中文映射一一对应: 同一批 key 有 zh/en 两份值. */
+var LANG_COOKIE = 'osc_lang';
+var adminLang = 'zh';
+
+function adminReadCookie(name) {
+  var raw = document.cookie ? String(document.cookie) : '';
+  var parts = raw.split(';');
+  var i;
+  var one;
+  var eq;
+  var j;
+  for (i = 0; i < parts.length; i++) {
+    one = parts[i];
+    while (one.length > 0 && one.charAt(0) === ' ') {
+      one = one.substring(1);
+    }
+    eq = -1;
+    j = 0;
+    while (j < one.length) {
+      if (one.charAt(j) === '=') {
+        eq = j;
+        break;
+      }
+      j++;
+    }
+    if (eq > 0 && one.substring(0, eq) === name) {
+      return one.substring(eq + 1);
+    }
+  }
+  return '';
+}
+
+function adminBrowserLang() {
+  var l = '';
+  if (navigator.userLanguage) {
+    l = String(navigator.userLanguage);
+  } else if (navigator.language) {
+    l = String(navigator.language);
+  } else if (navigator.browserLanguage) {
+    l = String(navigator.browserLanguage);
+  } else if (navigator.systemLanguage) {
+    l = String(navigator.systemLanguage);
+  }
+  if (l === '') {
+    return 'zh';
+  }
+  return (l.substring(0, 2).toLowerCase() === 'zh') ? 'zh' : 'en';
+}
+
+function setAdminLang(lang) {
+  var v = (lang === 'en') ? 'en' : 'zh';
+  var d = new Date();
+  d.setTime(d.getTime() + 365 * 24 * 60 * 60 * 1000);
+  document.cookie = LANG_COOKIE + '=' + v + '; expires=' + d.toGMTString() + '; path=/';
+  location.reload();
+  return false;
+}
+
+function isEn() {
+  return adminLang === 'en';
+}
+
+var UI_EN = {
+  '用户': 'Users',
+  '存储': 'Storage',
+  '站点设置': 'Site settings',
+  '文件浏览': 'Files',
+  '关于': 'About',
+  '动态码': 'One-time code',
+  '两步验证才需要': 'Only for two-step verification',
+  '用 OpenList 账号登录。token 存 cookie（osc_token），7 天有效；IE5 没有浏览器本地存储。': 'Sign in with your OpenList account. The token is stored in the osc_token cookie for 7 days; IE5 has no browser local storage.',
+  '退出': 'Sign out',
+  '登录': 'Sign in',
+  '未登录': 'Not signed in',
+  '管理员': 'Admin',
+  '访客': 'Guest',
+  '普通用户': 'User',
+  '用户管理': 'User management',
+  '存储管理': 'Storage management',
+  '新建用户': 'New user',
+  '新建存储': 'New storage',
+  '站点名称': 'Site title',
+  '公告': 'Announcement',
+  '图标地址': 'Icon URL',
+  '标签页图标': 'Favicon',
+  '保存设置': 'Save settings',
+  '保存用户': 'Save user',
+  '新建(清空)': 'New (clear)',
+  '驱动': 'Driver',
+  '挂载路径': 'Mount path',
+  '备注': 'Remark',
+  '创建后禁用': 'Disabled',
+  '常用路径…': 'Common paths…',
+  '选择目录…': 'Choose folder…',
+  '显示通用选项': 'Show common options',
+  '隐藏通用选项': 'Hide common options',
+  '驱动配置': 'Driver settings',
+  'ID': 'ID',
+  '用户名': 'Username',
+  '角色': 'Role',
+  '权限位': 'Permission',
+  '状态': 'Status',
+  '操作': 'Actions',
+  '密码': 'Password',
+  '编辑时留空不改': 'Leave blank to keep unchanged',
+  '基础路径': 'Base path',
+  '禁用': 'Disabled',
+  '允许 LDAP': 'Allow LDAP',
+  '读取中…': 'Loading…',
+  '是（先禁用，确认配置后再到列表启用）': 'Yes (start disabled; enable from the list)',
+  '选择驱动后自动加载配置字段': 'Select a driver to load its fields',
+  '可手动输入；已存在的挂载路径会冲突，保存前自动检查。': 'You can type a path; duplicate mount paths conflict and are checked before saving.',
+  '目录选择只对 Local 驱动开放；其它驱动的路径是远端路径，请按字段说明填写。删除存储不可撤销。': 'Directory picker is only for the Local driver. Other drivers use remote paths; see field help. Deleting storage cannot be undone.',
+  '保存时会把整组设置原样回传，只改上面四项的值。': 'The whole settings group is posted back; only the four values above are changed.',
+  '站点左上角图标地址': 'Icon shown at the top-left of the site',
+  '浏览器标签页图标地址，建议 32×32': 'Browser tab icon URL, 32×32 recommended',
+  '启用': 'Enable',
+  '启用中': 'Enabled',
+  '已禁用': 'Disabled',
+  '正常': 'Active',
+  '编辑': 'Edit',
+  '删除': 'Delete',
+  '暂无用户。': 'No users.',
+  '暂无存储。': 'No storage.',
+  '用户已保存。': 'User saved.',
+  '用户已创建。': 'User created.',
+  '用户已删除。': 'User deleted.',
+  '存储已删除。': 'Storage deleted.',
+  '存储已启用。': 'Storage enabled.',
+  '存储已禁用。': 'Storage disabled.',
+  '设置已保存。': 'Settings saved.',
+  '登录已失效，请重新登录。': 'Session expired. Please sign in again.'
+};
+
+var UI_EN_PREFIX = [
+  ['读取失败: ', 'Load failed: '],
+  ['保存失败: ', 'Save failed: '],
+  ['创建失败: ', 'Create failed: '],
+  ['删除失败: ', 'Delete failed: '],
+  ['操作失败: ', 'Operation failed: '],
+  ['登录失败: ', 'Sign-in failed: '],
+  ['读取用户失败: ', 'Failed to load user: '],
+  ['读取驱动列表失败: ', 'Failed to load driver list: '],
+  ['读取驱动配置失败: ', 'Failed to load driver config: '],
+  ['编辑用户 #', 'Edit user #'],
+  ['存储已创建: ', 'Storage created: ']
+];
+
+function trText(s) {
+  var t = String(s);
+  var i;
+  var p;
+  var m;
+  if (!isEn()) {
+    return t;
+  }
+  if (UI_EN[t]) {
+    return UI_EN[t];
+  }
+  for (i = 0; i < UI_EN_PREFIX.length; i++) {
+    p = UI_EN_PREFIX[i][0];
+    if (t.substring(0, p.length) === p) {
+      return UI_EN_PREFIX[i][1] + t.substring(p.length);
+    }
+  }
+  m = t.match(/^共 (\d+) 个用户。$/);
+  if (m) {
+    return m[1] + ' user(s).';
+  }
+  m = t.match(/^共 (\d+) 个存储。启用\/禁用只影响该挂载点。$/);
+  if (m) {
+    return m[1] + ' storage(s). Enable/disable only affects this mount point.';
+  }
+  m = t.match(/^设置已读取，共 (\d+) 项；本页只改下面四项。$/);
+  if (m) {
+    return 'Settings loaded, ' + m[1] + ' items; only the four values below are changed.';
+  }
+  return t;
+}
+
+function trTrim(s) {
+  return String(s).replace(/^\s+|\s+$/g, '');
+}
+
+function translateDomNode(node) {
+  var i;
+  var child;
+  var txt;
+  var t;
+  var e;
+  for (i = 0; i < node.childNodes.length; i++) {
+    child = node.childNodes[i];
+    if (child.nodeType === 3) {
+      txt = child.nodeValue;
+      t = trTrim(txt);
+      if (t !== '') {
+        if (t.charAt(t.length - 1) === '*') {
+          t = trTrim(t.substring(0, t.length - 1));
+        }
+        e = trText(t);
+        if (e !== t) {
+          child.nodeValue = txt.replace(t, e);
+        }
+      }
+    } else if (child.nodeType === 1) {
+      translateDomNode(child);
+    }
+  }
+}
+
+function translateDom() {
+  var inputs;
+  var i;
+  var v;
+  if (!isEn()) {
+    updateLangLinks();
+    return;
+  }
+  translateDomNode(document.body);
+  inputs = document.getElementsByTagName('input');
+  for (i = 0; i < inputs.length; i++) {
+    v = inputs[i].value;
+    if (v && UI_EN[v]) {
+      inputs[i].value = UI_EN[v];
+    }
+  }
+  updateLangLinks();
+}
+
+function updateLangLinks() {
+  var zh = byId('langZh');
+  var en = byId('langEn');
+  if (zh) {
+    zh.style.fontWeight = isEn() ? 'normal' : 'bold';
+  }
+  if (en) {
+    en.style.fontWeight = isEn() ? 'bold' : 'normal';
+  }
+}
+
+adminLang = adminReadCookie(LANG_COOKIE);
+if (adminLang !== 'zh' && adminLang !== 'en') {
+  adminLang = adminBrowserLang();
+}
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, text) {
+  var el = byId(id);
+  if (!el) {
+    return;
+  }
+  el.innerHTML = '';
+  el.appendChild(document.createTextNode(trText(String(text))));
+}
+
+function showBox(id, cls) {
+  var el = byId(id);
+  if (!el) {
+    return;
+  }
+  el.className = 'msg' + (cls ? (' ' + cls) : '');
+  el.style.display = '';
+}
+
+function hideBox(id) {
+  var el = byId(id);
+  if (el) {
+    el.style.display = 'none';
+  }
+}
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) {
+    e.className = cls;
+  }
+  if (text !== null && typeof text !== 'undefined') {
+    e.appendChild(document.createTextNode(String(text)));
+  }
+  return e;
+}
+
+function addTd(tr, text, cls) {
+  var td = el('td', cls, text);
+  tr.appendChild(td);
+  return td;
+}
+
+function actLink(label, obj, handler) {
+  var a = el('a', '', trText(label));
+  a.href = '#';
+  a.oscObj = obj;
+  a.onclick = handler;
+  a.style.color = '#1f5f9e';
+  a.style.textDecoration = 'none';
+  a.style.marginRight = '7px';
+  return a;
+}
+
+function clearRows(tbody) {
+  if (!tbody) {
+    return;
+  }
+  while (tbody.rows && tbody.rows.length > 0) {
+    tbody.deleteRow(tbody.rows.length - 1);
+  }
+}
+
+function qDecode(v) {
+  var s = String(v);
+  var out = '';
+  var i;
+  for (i = 0; i < s.length; i++) {
+    out = out + (s.charAt(i) === '+' ? ' ' : s.charAt(i));
+  }
+  var d = OSC.utf8Decode(out);
+  return (d === null) ? out : d;
+}
+
+function qsValue(name) {
+  var q = String(location.search ? location.search : '');
+  var parts;
+  var i;
+  var eq;
+  if (q.charAt(0) === '?') {
+    q = q.substring(1);
+  }
+  if (q === '') {
+    return '';
+  }
+  parts = q.split('&');
+  for (i = 0; i < parts.length; i++) {
+    eq = parts[i].split('=');
+    if (eq[0] === name) {
+      return (eq.length > 1) ? qDecode(eq[1]) : '';
+    }
+  }
+  return '';
+}
+
+function roleLabel(r) {
+  if (r === 2 || r === '2') {
+    return isEn() ? 'Admin' : '管理员';
+  }
+  if (r === 1 || r === '1') {
+    return isEn() ? 'Guest' : '访客';
+  }
+  return isEn() ? 'User' : '普通用户';
+}
+
+function val(id) {
+  var e = byId(id);
+  return e ? String(e.value) : '';
+}
+
+function checked(id) {
+  var e = byId(id);
+  return (e && e.checked) ? true : false;
+}
+
+/* ---------------- 登录 ---------------- */
+
+function adminLogin() {
+  var u = OSC.trimText(val('lgUser'));
+  var p = val('lgPass');
+  var o = OSC.trimText(val('lgOtp'));
+  if (u === '') {
+    showBox('loginMsg', 'bad');
+    setText('loginMsg', '请输入用户名。');
+    return false;
+  }
+  if (p === '') {
+    showBox('loginMsg', 'bad');
+    setText('loginMsg', '请输入密码。');
+    return false;
+  }
+  showBox('loginMsg', '');
+  setText('loginMsg', '登录中…');
+  OSC.api('POST', '/api/auth/login', OSC.toJSONString({
+    username: u,
+    password: p,
+    otp_code: o
+  }), function (r) {
+    var tk;
+    if (!r.ok) {
+      showBox('loginMsg', 'bad');
+      if (r.code === 402 || r.code === '402') {
+        setText('loginMsg', '该账号开启了两步验证，请填写动态码。');
+      } else {
+        setText('loginMsg', '登录失败: ' + OSC.errText(r));
+      }
+      return;
+    }
+    tk = (r.data && r.data.token) ? String(r.data.token) : '';
+    if (tk === '') {
+      showBox('loginMsg', 'bad');
+      setText('loginMsg', '登录接口没有返回 token。');
+      return;
+    }
+    OSC.setToken(tk);
+    location.reload();
+  });
+  return false;
+}
+
+function adminLogout() {
+  OSC.clearToken();
+  location.reload();
+  return false;
+}
+
+function adminShowLogin(msg) {
+  byId('loginBox').style.display = '';
+  byId('panel').style.display = 'none';
+  setText('who', isEn() ? 'Not signed in' : '未登录');
+  setText('adminBadge', isEn() ? 'Sign in · v1.1.32' : '登录 · v1.1.32');
+  if (msg) {
+    showBox('loginMsg', 'bad');
+    setText('loginMsg', msg);
+  }
+  document.title = isEn() ? 'Sign in v1.1.32' : '登录 v1.1.32';
+  translateDom();
+}
+
+/* ---------------- 面板与页签 ---------------- */
+
+function adminTab(name) {
+  var tabs = ['users', 'storage', 'settings'];
+  var i;
+  adminTabName = name;
+  for (i = 0; i < tabs.length; i++) {
+    byId('tab' + tabs[i].substring(0, 1).toUpperCase() + tabs[i].substring(1)).style.display =
+      (tabs[i] === name) ? '' : 'none';
+    byId('nav' + tabs[i].substring(0, 1).toUpperCase() + tabs[i].substring(1)).className =
+      (tabs[i] === name) ? 'on' : '';
+  }
+  hideBox('adminMsg');
+  if (name === 'users') {
+    adminUsers();
+  } else if (name === 'storage') {
+    adminStorage();
+  } else if (name === 'settings') {
+    adminSettings();
+  }
+  translateDom();
+  return false;
+}
+
+function adminShowPanel(me, tab) {
+  byId('loginBox').style.display = 'none';
+  byId('panel').style.display = '';
+  adminMe = me;
+  setText('who', (me && me.username ? String(me.username) : 'admin') +
+    (isEn() ? ' · Admin' : ' · 管理员'));
+  setText('adminBadge', isEn() ? 'Admin · v1.1.32' : '管理 · v1.1.32');
+  document.title = isEn() ? 'Admin v1.1.32' : '管理 v1.1.32';
+  adminTab(tab);
+  translateDom();
+}
+
+/* ---------------- 用户 ---------------- */
+
+function adminUsers() {
+  var body = byId('userBody');
+  clearRows(body);
+  showBox('userMsg', '');
+  setText('userMsg', '读取用户列表中…');
+  OSC.api('GET', '/api/admin/user/list', null, function (r) {
+    var users;
+    var i;
+    var u;
+    var tr;
+    var td;
+    if (!r.ok) {
+      showBox('userMsg', 'bad');
+      setText('userMsg', '读取失败: ' + OSC.errText(r));
+      return;
+    }
+    users = (r.data && r.data.content) ? r.data.content : [];
+    for (i = 0; i < users.length; i++) {
+      u = users[i];
+      if (!u || typeof u !== 'object') {
+        continue;
+      }
+      tr = body.insertRow ? body.insertRow(-1) : document.createElement('tr');
+      if (!body.insertRow) {
+        body.appendChild(tr);
+      }
+      addTd(tr, u.id, '');
+      addTd(tr, u.username, '');
+      addTd(tr, roleLabel(u.role), '');
+      addTd(tr, u.permission, '');
+      addTd(tr, (u.disabled ? '已禁用' : '正常'), '');
+      td = el('td');
+      td.appendChild(actLink('编辑', u, adminUserEditClick));
+      td.appendChild(actLink('删除', u, adminUserDelClick));
+      tr.appendChild(td);
+    }
+    showBox('userMsg', '');
+    setText('userMsg', '共 ' + users.length + ' 个用户。');
+    translateDom();
+  });
+}
+
+function adminUserNew() {
+  byId('ufId').value = '';
+  byId('ufSso').value = '';
+  byId('ufName').value = '';
+  byId('ufPass').value = '';
+  byId('ufRole').value = '0';
+  byId('ufPerm').value = '0';
+  byId('ufBase').value = '/';
+  byId('ufDisabled').checked = false;
+  byId('ufLdap').checked = false;
+  setText('userFormTitle', '新建用户');
+  return false;
+}
+
+function adminUserFill(u) {
+  byId('ufId').value = (u.id === null || typeof u.id === 'undefined') ? '' : String(u.id);
+  byId('ufSso').value = u.sso_id ? String(u.sso_id) : '';
+  byId('ufName').value = u.username ? String(u.username) : '';
+  byId('ufPass').value = '';
+  byId('ufRole').value = (u.role === null || typeof u.role === 'undefined') ? '0' : String(u.role);
+  byId('ufPerm').value = (u.permission === null || typeof u.permission === 'undefined') ? '0' : String(u.permission);
+  byId('ufBase').value = u.base_path ? String(u.base_path) : '/';
+  byId('ufDisabled').checked = (u.disabled === true);
+  byId('ufLdap').checked = (u.allow_ldap === true);
+  setText('userFormTitle', isEn() ? ('Edit user #' + String(u.id)) : ('编辑用户 #' + String(u.id)));
+}
+
+function adminUserEditClick() {
+  var u = this.oscObj;
+  if (!u) {
+    return false;
+  }
+  OSC.api('GET', '/api/admin/user/get?id=' + String(u.id), null, function (r) {
+    if (!r.ok) {
+      window.alert('读取用户失败: ' + OSC.errText(r));
+      return;
+    }
+    adminUserFill(r.data || u);
+  });
+  return false;
+}
+
+function adminUserSave() {
+  var id = val('ufId');
+  var name = OSC.trimText(val('ufName'));
+  var pass = val('ufPass');
+  var role = val('ufRole');
+  var perm = OSC.trimText(val('ufPerm'));
+  var base = OSC.trimText(val('ufBase'));
+  var payload;
+  if (name === '') {
+    window.alert('用户名不能为空。');
+    return false;
+  }
+  if (base === '') {
+    base = '/';
+  }
+  if (perm === '') {
+    perm = '0';
+  }
+  payload = {
+    username: name,
+    password: pass,
+    base_path: base,
+    role: parseInt(role, 10),
+    permission: parseInt(perm, 10),
+    disabled: checked('ufDisabled'),
+    allow_ldap: checked('ufLdap')
+  };
+  if (id !== '') {
+    payload.id = parseInt(id, 10);
+    payload.sso_id = val('ufSso');
+  }
+  showBox('adminMsg', '');
+  setText('adminMsg', id !== '' ? '正在保存用户…' : '正在创建用户…');
+  OSC.api('POST', id !== '' ? '/api/admin/user/update' : '/api/admin/user/create',
+    OSC.toJSONString(payload), function (r) {
+      if (!r.ok) {
+        showBox('adminMsg', 'bad');
+        setText('adminMsg', '保存失败: ' + OSC.errText(r));
+        return;
+      }
+      showBox('adminMsg', 'ok');
+      setText('adminMsg', id !== '' ? '用户已保存。' : '用户已创建。');
+      adminUserNew();
+      adminUsers();
+    });
+  return false;
+}
+
+function adminUserDelClick() {
+  var u = this.oscObj;
+  var uid;
+  if (!u) {
+    return false;
+  }
+  uid = String(u.id);
+  if (adminMe && String(adminMe.id) === uid) {
+    window.alert('不能删除当前登录账号。');
+    return false;
+  }
+  if (!window.confirm('确定删除用户 "' + String(u.username) + '" 吗？')) {
+    return false;
+  }
+  OSC.api('POST', '/api/admin/user/delete?id=' + uid, null, function (r) {
+    if (!r.ok) {
+      showBox('adminMsg', 'bad');
+      setText('adminMsg', '删除失败: ' + OSC.errText(r));
+      return;
+    }
+    showBox('adminMsg', 'ok');
+    setText('adminMsg', '用户已删除。');
+    adminUsers();
+  });
+  return false;
+}
+
+/* ---------------- 存储 ---------------- */
+
+var storageCache = null;
+var driverList = null;
+var driversLoaded = false;
+var sfFields = [];
+
+/* 驱动英文名 -> 中文显示名; 没有收录的保留英文 */
+var DRIVER_CN = {
+  'Local': '本机存储',
+  'WebDav': 'WebDAV',
+  '123Pan': '123云盘',
+  '123PanShare': '123云盘分享',
+  '123PanLink': '123云盘链接',
+  '123 Open': '123开放平台',
+  'Aliyundrive': '阿里云盘',
+  'AliyundriveOpen': '阿里云盘开放',
+  'AliyundriveShare': '阿里云盘分享',
+  'BaiduNetdisk': '百度网盘',
+  'BaiduPhoto': '百度相册',
+  '115 Cloud': '115网盘',
+  '115 Open': '115开放',
+  '115 Share': '115分享',
+  'Quark': '夸克网盘',
+  'QuarkOpen': '夸克开放',
+  'QuarkTV': '夸克TV',
+  'UC': 'UC网盘',
+  'UCTV': 'UC TV',
+  'Onedrive': 'OneDrive',
+  'Onedrive Sharelink': 'OneDrive 分享',
+  'OnedriveAPP': 'OneDrive 应用',
+  'GoogleDrive': 'Google Drive',
+  'GooglePhoto': 'Google 相册',
+  'Dropbox': 'Dropbox',
+  'Mega_nz': 'Mega',
+  'S3': 'S3 对象存储',
+  'FTP': 'FTP',
+  'SFTP': 'SFTP',
+  'SMB': 'SMB',
+  'Cloudreve': 'Cloudreve',
+  'Cloudreve V4': 'Cloudreve V4',
+  'Seafile': 'Seafile',
+  'PikPak': 'PikPak',
+  'PikPakShare': 'PikPak 分享',
+  'Alias': '别名',
+  'Thunder': '迅雷',
+  'ThunderX': '迅雷X',
+  'ThunderExpert': '迅雷专家版',
+  'ThunderXExpert': '迅雷X专家版',
+  'ThunderBrowser': '迅雷浏览器',
+  'ThunderBrowserExpert': '迅雷浏览器专家版',
+  'Terabox': 'Terabox',
+  'Lanzou': '蓝奏云',
+  'WeiYun': '微云',
+  'AliDoc': '阿里文档',
+  'CtFile': '城通网盘',
+  'MediaFire': 'MediaFire',
+  'YandexDisk': 'Yandex Disk',
+  'OpenList': 'OpenList',
+  'OpenListShare': 'OpenList 分享',
+  'AList V3': 'AList V3',
+  'UrlTree': 'URL 树',
+  'Virtual': '虚拟目录',
+  'Crypt': '加密目录',
+  'Chunk': '分块',
+  'Strm': 'Strm',
+  'AutoIndex': '自动索引',
+  'Teambition': 'Teambition',
+  'ProtonDrive': 'Proton Drive',
+  'Teldrive': 'TeleDrive',
+  'Emby': 'Emby',
+  'Misskey': 'Misskey',
+  'NeteaseMusic': '网易云音乐',
+  '139Yun': '139云盘',
+  '189Cloud': '天翼云盘',
+  '189CloudPC': '天翼云盘PC',
+  '189CloudTV': '天翼云盘TV',
+  'GuangYaPan': '光雅盘',
+  'FeijiPan': '飞机盘',
+  'WoPan': '沃盘',
+  'MoPan': 'MoPan',
+  'Doubao': '豆包',
+  'DoubaoNew': '豆包新版',
+  'DoubaoShare': '豆包分享',
+  'Azure Blob Storage': 'Azure Blob',
+  'Bunny Storage': 'Bunny Storage',
+  'Cloudflare ImgBed': 'Cloudflare 图床',
+  'cloudflare_imgbed': 'Cloudflare 图床',
+  'GitHub API': 'GitHub API',
+  'GitHub Releases': 'GitHub Releases',
+  'CNB Releases': 'CNB Releases',
+  'IPFS API': 'IPFS API',
+  'KodBox': 'KodBox',
+  'LenovoNasShare': '联想NAS分享',
+  'Seafile': 'Seafile',
+  'USS': 'USS',
+  'WPS': 'WPS',
+  'HalalCloud': 'HalalCloud',
+  'HalalCloudOpen': 'HalalCloud 开放',
+  'ILanZou': '爱蓝奏',
+  'ChaoXingGroupDrive': '超星集团盘',
+  'MediaTrack': 'MediaTrack',
+  'FebBox': 'FebBox',
+  'Degoo': 'Degoo',
+  'Doge': 'Doge'
+};
+
+/* 字段英文名 -> 中文标签 */
+var FIELD_CN = {
+  mount_path: '挂载路径',
+  order: '排序',
+  remark: '备注',
+  cache_expiration: '缓存时间（分钟）',
+  custom_cache_policies: '自定义缓存策略',
+  web_proxy: 'Web 代理',
+  webdav_policy: 'WebDAV 策略',
+  down_proxy_url: '下载代理地址',
+  disable_proxy_sign: '禁用代理签名',
+  order_by: '排序字段',
+  order_direction: '排序方向',
+  extract_folder: '解压目录',
+  disable_index: '禁用索引',
+  enable_sign: '启用签名',
+  seed_policy: '种子策略',
+  root_folder_path: '根目录',
+  directory_size: '统计目录大小',
+  thumbnail: '缩略图',
+  pdf_thumbnail: 'PDF 缩略图',
+  thumb_cache_folder: '缩略图缓存目录',
+  thumb_concurrency: '缩略图并发',
+  video_thumb_pos: '视频缩略图位置',
+  show_hidden: '显示隐藏文件',
+  mkdir_perm: '目录权限',
+  recycle_bin_path: '回收站路径',
+  vendor: '供应商',
+  address: '服务地址',
+  username: '用户名',
+  password: '密码',
+  tls_insecure_skip_verify: '跳过 TLS 校验',
+  root_folder_id: '根目录 ID',
+  UploadThread: '上传线程',
+  platform: '平台',
+  chunk_size: '分块大小',
+  chunk_concurrency: '分块并发',
+  access_key: '访问密钥',
+  secret_key: '访问密钥密码',
+  bucket: '存储桶',
+  endpoint: '服务端点',
+  region: '区域',
+  url: '地址',
+  token: '令牌',
+  proxy: '代理',
+  webdav_url: 'WebDAV 地址',
+  share_id: '分享 ID',
+  share_pwd: '分享密码',
+  refresh_token: '刷新令牌',
+  client_id: '客户端 ID',
+  client_secret: '客户端密钥',
+  root_folder: '根目录',
+  site_url: '站点地址',
+  cookie: '浏览器 Cookie'
+};
+
+/* 字段英文名 -> 中文帮助; 未收录字段不再显示英文 help */
+var FIELD_HELP_CN = {
+  mount_path: '挂载路径；在站点里唯一，不能重复。',
+  order: '排序编号，数字越小越靠前。',
+  remark: '备注名称，仅用于后台识别。',
+  cache_expiration: '目录缓存时间，单位分钟；0 表示不缓存。',
+  custom_cache_policies: '自定义缓存策略，按服务商规则填写。',
+  web_proxy: '通过本站代理访问该存储。',
+  webdav_policy: 'WebDAV 访问策略。',
+  down_proxy_url: '下载代理地址，留空使用默认代理。',
+  disable_proxy_sign: '下载代理链接不附加签名。',
+  order_by: '文件列表的排序字段。',
+  order_direction: '排序方向：升序或降序。',
+  extract_folder: '压缩包解压后的目录位置。',
+  disable_index: '关闭该存储的索引。',
+  enable_sign: '为下载链接启用签名。',
+  seed_policy: '种子/分享策略。',
+  root_folder_path: '存储挂载的根目录。',
+  directory_size: '统计目录大小，可能影响主机性能。',
+  thumbnail: '为图片生成缩略图。',
+  pdf_thumbnail: '为 PDF 生成首页缩略图。',
+  thumb_cache_folder: '缩略图缓存目录。',
+  thumb_concurrency: '缩略图生成并发数。',
+  video_thumb_pos: '视频缩略图截取位置（秒或百分比）。',
+  show_hidden: '显示隐藏文件。',
+  mkdir_perm: '新建目录的权限值。',
+  recycle_bin_path: '回收站路径；留空或 delete permanently 表示直接删除。',
+  vendor: 'WebDAV 服务商类型。',
+  address: '服务地址（完整 URL）。',
+  username: '登录账号。',
+  password: '登录密码。',
+  tls_insecure_skip_verify: '跳过 TLS 证书校验（不安全，仅调试用）。',
+  root_folder_id: '远端根目录 ID。',
+  UploadThread: '上传线程数。',
+  platform: '客户端平台类型。',
+  chunk_size: '上传分块大小。',
+  chunk_concurrency: '上传分块并发数。',
+  access_key: '对象存储访问密钥。',
+  secret_key: '对象存储访问密钥密码。',
+  bucket: '对象存储桶名称。',
+  endpoint: '对象存储服务端点。',
+  region: '对象存储区域。',
+  url: '服务地址。',
+  token: '访问令牌。',
+  proxy: '代理地址。',
+  webdav_url: 'WebDAV 服务地址。',
+  share_id: '分享 ID。',
+  share_pwd: '分享密码。',
+  refresh_token: '刷新令牌。',
+  client_id: '客户端 ID。',
+  client_secret: '客户端密钥。',
+  root_folder: '远端根目录。',
+  site_url: '站点地址。',
+  cookie: '浏览器 Cookie 字符串。'
+};
+
+/* 与中文映射一一对应的英文词表 */
+var DRIVER_EN = {
+  'Local': 'Local storage',
+  'WebDav': 'WebDAV',
+  '123Pan': '123Pan',
+  '123PanShare': '123Pan share',
+  '123PanLink': '123Pan link',
+  'OpenList': 'OpenList',
+  'OpenListShare': 'OpenList share',
+  'UrlTree': 'URL tree',
+  '115 Cloud': '115 Cloud',
+  '115 Open': '115 Open',
+  '115 Share': '115 Share',
+  'Aliyundrive': 'Aliyun Drive',
+  'AliyundriveOpen': 'Aliyun Drive Open',
+  'AliyundriveShare': 'Aliyun Drive share',
+  'BaiduNetdisk': 'Baidu Netdisk',
+  'BaiduPhoto': 'Baidu Photos',
+  'Cloudreve': 'Cloudreve',
+  'Cloudreve V4': 'Cloudreve V4',
+  'GoogleDrive': 'Google Drive',
+  'GooglePhoto': 'Google Photos',
+  'Onedrive': 'OneDrive',
+  'OnedriveAPP': 'OneDrive app',
+  'Onedrive Sharelink': 'OneDrive share link',
+  'PikPak': 'PikPak',
+  'Quark': 'Quark',
+  'QuarkOpen': 'Quark Open',
+  'S3': 'S3',
+  'SFTP': 'SFTP',
+  'SMB': 'SMB',
+  'WebDAV': 'WebDAV',
+  'FTP': 'FTP',
+  'Seafile': 'Seafile',
+  'Teambition': 'Teambition',
+  'Terabox': 'Terabox',
+  'Thunder': 'Thunder',
+  'ThunderX': 'Thunder X',
+  'Virtual': 'Virtual folder',
+  'WPS': 'WPS',
+  'YandexDisk': 'Yandex Disk'
+};
+
+var FIELD_EN = {
+  mount_path: 'Mount path',
+  order: 'Order',
+  remark: 'Remark',
+  cache_expiration: 'Cache expiration (minutes)',
+  custom_cache_policies: 'Custom cache policies',
+  web_proxy: 'Web proxy',
+  webdav_policy: 'WebDAV policy',
+  down_proxy_url: 'Download proxy URL',
+  disable_proxy_sign: 'Disable proxy signature',
+  order_by: 'Sort field',
+  order_direction: 'Sort direction',
+  extract_folder: 'Extract folder',
+  disable_index: 'Disable index',
+  enable_sign: 'Enable signature',
+  seed_policy: 'Seed policy',
+  root_folder_path: 'Root folder',
+  directory_size: 'Directory size',
+  thumbnail: 'Thumbnail',
+  pdf_thumbnail: 'PDF thumbnail',
+  thumb_cache_folder: 'Thumbnail cache folder',
+  thumb_concurrency: 'Thumbnail concurrency',
+  video_thumb_pos: 'Video thumbnail position',
+  show_hidden: 'Show hidden files',
+  mkdir_perm: 'Directory permission',
+  recycle_bin_path: 'Recycle bin path',
+  vendor: 'Vendor',
+  address: 'Service URL',
+  username: 'Username',
+  password: 'Password',
+  tls_insecure_skip_verify: 'Skip TLS verification',
+  root_folder_id: 'Root folder ID',
+  UploadThread: 'Upload threads',
+  platform: 'Platform',
+  chunk_size: 'Chunk size',
+  chunk_concurrency: 'Chunk concurrency',
+  access_key: 'Access key',
+  secret_key: 'Secret key',
+  bucket: 'Bucket',
+  endpoint: 'Endpoint',
+  region: 'Region',
+  url: 'URL',
+  token: 'Token',
+  proxy: 'Proxy',
+  webdav_url: 'WebDAV URL',
+  share_id: 'Share ID',
+  share_pwd: 'Share password',
+  refresh_token: 'Refresh token',
+  client_id: 'Client ID',
+  client_secret: 'Client secret',
+  root_folder: 'Root folder',
+  site_url: 'Site URL',
+  cookie: 'Cookie'
+};
+
+var FIELD_HELP_EN = {
+  mount_path: 'Mount path; unique in the site and cannot be repeated.',
+  order: 'Sort order; smaller numbers come first.',
+  remark: 'Display name for this storage in the admin panel.',
+  cache_expiration: 'Directory cache time in minutes; 0 disables cache.',
+  custom_cache_policies: 'Custom cache rules; follow the provider rules.',
+  web_proxy: 'Access this storage through this site proxy.',
+  webdav_policy: 'WebDAV access policy.',
+  down_proxy_url: 'Download proxy URL; leave empty for the default.',
+  disable_proxy_sign: 'Do not append a signature to proxy download links.',
+  order_by: 'Field used to sort files.',
+  order_direction: 'Sort direction: ascending or descending.',
+  extract_folder: 'Where archives are extracted.',
+  disable_index: 'Disable indexing for this storage.',
+  enable_sign: 'Enable signed download links.',
+  seed_policy: 'Seed/share policy.',
+  root_folder_path: 'Root folder mounted by this storage.',
+  directory_size: 'Calculate directory sizes; may affect host performance.',
+  thumbnail: 'Generate image thumbnails.',
+  pdf_thumbnail: 'Generate first-page PDF thumbnails.',
+  thumb_cache_folder: 'Thumbnail cache folder.',
+  thumb_concurrency: 'Thumbnail generation concurrency.',
+  video_thumb_pos: 'Video thumbnail position (seconds or percentage).',
+  show_hidden: 'Show hidden files.',
+  mkdir_perm: 'Permission value for new directories.',
+  recycle_bin_path: 'Recycle bin path; empty or "delete permanently" deletes directly.',
+  vendor: 'WebDAV provider type.',
+  address: 'Service URL.',
+  username: 'Login username.',
+  password: 'Login password.',
+  tls_insecure_skip_verify: 'Skip TLS certificate verification (insecure; debugging only).',
+  root_folder_id: 'Remote root folder ID.',
+  UploadThread: 'Upload thread count.',
+  platform: 'Client platform.',
+  chunk_size: 'Upload chunk size.',
+  chunk_concurrency: 'Upload chunk concurrency.',
+  access_key: 'Object storage access key.',
+  secret_key: 'Object storage secret key.',
+  bucket: 'Object storage bucket.',
+  endpoint: 'Object storage endpoint.',
+  region: 'Object storage region.',
+  url: 'Service URL.',
+  token: 'Access token.',
+  proxy: 'Proxy URL.',
+  webdav_url: 'WebDAV URL.',
+  share_id: 'Share ID.',
+  share_pwd: 'Share password.',
+  refresh_token: 'Refresh token.',
+  client_id: 'Client ID.',
+  client_secret: 'Client secret.',
+  root_folder: 'Remote root folder.',
+  site_url: 'Site URL.',
+  cookie: 'Browser cookie string.'
+};
+
+function driverLabel(name) {
+  if (isEn()) {
+    return DRIVER_EN[name] || String(name).replace(/_/g, ' ');
+  }
+  if (DRIVER_CN[name]) {
+    return DRIVER_CN[name];
+  }
+  return String(name).replace(/_/g, ' ');
+}
+
+function fieldLabel(name) {
+  var g = window.DRIVER_FIELD_I18N ? window.DRIVER_FIELD_I18N[name] : null;
+  if (g) {
+    return isEn() ? g.en_label : g.zh_label;
+  }
+  if (isEn()) {
+    return FIELD_EN[name] || String(name).replace(/_/g, ' ');
+  }
+  if (FIELD_CN[name]) {
+    return FIELD_CN[name];
+  }
+  return String(name).replace(/_/g, ' ');
+}
+
+function helpText(f) {
+  var name = String(f.name);
+  var g = window.DRIVER_FIELD_I18N ? window.DRIVER_FIELD_I18N[name] : null;
+  if (g) {
+    return isEn() ? g.en_help : g.zh_help;
+  }
+  if (isEn()) {
+    return FIELD_HELP_EN[name] || 'Additional driver option; fill as required by the provider.';
+  }
+  if (FIELD_HELP_CN[name]) {
+    return FIELD_HELP_CN[name];
+  }
+  if (FIELD_CN[name]) {
+    return '该字段用于配置“' + FIELD_CN[name] + '”。';
+  }
+  return '扩展配置项，按服务商要求填写。';
+}
+
+function optionLabel(fieldName, value) {
+  var v = String(value);
+  var g = window.DRIVER_FIELD_I18N ? window.DRIVER_FIELD_I18N[fieldName] : null;
+  var o = (g && g.options) ? g.options[v] : null;
+  var i;
+  var ascii = true;
+  if (o) {
+    return isEn() ? o.en : o.zh;
+  }
+  for (i = 0; i < v.length; i++) {
+    if (v.charCodeAt(i) > 127) {
+      ascii = false;
+      break;
+    }
+  }
+  if (!ascii) {
+    return v;
+  }
+  return isEn() ? v : (v + '（可选值）');
+}
+
+function normMount(p) {
+  var s = OSC.trimText(p);
+  if (s === '') {
+    return '';
+  }
+  if (s.charAt(0) !== '/') {
+    s = '/' + s;
+  }
+  while (s.length > 1 && s.charAt(s.length - 1) === '/') {
+    s = s.substring(0, s.length - 1);
+  }
+  return s;
+}
+
+function isAbsServerPath(p) {
+  var s = String(p);
+  var c;
+  if (s.charAt(0) === '/') {
+    return true;
+  }
+  if (s.length >= 3 && s.charAt(1) === ':' && (s.charAt(2) === '\\' || s.charAt(2) === '/')) {
+    c = s.charAt(0);
+    return ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'));
+  }
+  return false;
+}
+
+function clearStorageMsgs() {
+  hideBox('storageErr');
+  hideBox('storageOk');
+  hideBox('storageAlert');
+}
+
+function storageErr(text) {
+  hideBox('storageOk');
+  showBox('storageErr', '');
+  setText('storageErr', text);
+  return false;
+}
+
+function storageOk(text) {
+  hideBox('storageErr');
+  showBox('storageOk', '');
+  setText('storageOk', text);
+}
+
+function toggleStorageCommon() {
+  var box = byId('commonBox');
+  var lnk = byId('sfCommonToggle');
+  if (!box) {
+    return false;
+  }
+  if (box.style.display === 'none') {
+    box.style.display = '';
+    if (lnk) {
+      lnk.innerHTML = '隐藏通用选项';
+    }
+  } else {
+    box.style.display = 'none';
+    if (lnk) {
+      lnk.innerHTML = '显示通用选项';
+    }
+  }
+  return false;
+}
+
+function onMountPreset() {
+  var sel = byId('sfMountPreset');
+  var input = byId('sfMount');
+  if (sel && input && sel.value !== '') {
+    input.value = sel.value;
+    sel.value = '';
+  }
+  return false;
+}
+
+function pickLocalDirClick() {
+  pickLocalDir(this.oscFieldId);
+  return false;
+}
+
+/* 打开新窗口选择服务器目录; 选择后由 browse.html 回填到指定 input */
+function pickLocalDir(fieldId) {
+  var input = byId(fieldId);
+  var start = '/';
+  var w;
+  if (input && String(input.value) !== '') {
+    start = String(input.value);
+  }
+  if (!isAbsServerPath(start)) {
+    start = '/';
+  }
+  w = window.open('browse.html?path=' + OSC.utf8Encode(start) +
+    '&field=' + OSC.utf8Encode(fieldId), 'oscBrowse',
+    'width=720,height=560,resizable=yes,scrollbars=yes');
+  if (!w) {
+    storageErr('目录选择窗口被浏览器拦截，请允许本站弹出窗口后重试。');
+  }
+  return false;
+}
+
+function appendHint(td, text) {
+  var div = document.createElement('div');
+  div.className = 'hint';
+  div.appendChild(document.createTextNode(String(text)));
+  td.appendChild(div);
+}
+
+function addFieldRow(tbody, f, kind, index, cfg) {
+  var meta = {
+    name: String(f.name),
+    type: (f.type === null || typeof f.type === 'undefined') ? 'string' : String(f.type),
+    required: (f.required === true),
+    kind: kind,
+    label: fieldLabel(f.name),
+    id: 'sf_' + kind + '_' + String(index),
+    el: null
+  };
+  var tr = document.createElement('tr');
+  var tdL = document.createElement('td');
+  var tdC = document.createElement('td');
+  var control = null;
+  var def = (f['default'] === null || typeof f['default'] === 'undefined') ? '' : String(f['default']);
+  var opts;
+  var i;
+  var opt;
+  var btn;
+  var allowEmpty;
+
+  if (f.name === 'root_folder_path' || f.name === 'root_folder_id') {
+    if (def === '' && cfg && cfg.default_root) {
+      def = String(cfg.default_root);
+    }
+  }
+
+  tdL.className = 'lbl';
+  tdL.appendChild(document.createTextNode(meta.label + (meta.required ? ' *' : '')));
+  tr.appendChild(tdL);
+
+  if (meta.type === 'bool') {
+    control = document.createElement('input');
+    control.type = 'checkbox';
+    control.id = meta.id;
+    control.checked = (def === 'true' || def === '1');
+    tdC.appendChild(control);
+    tdC.appendChild(document.createTextNode(isEn() ? ' Yes' : ' 是'));
+  } else if (meta.type === 'select' && String(f.options ? f.options : '') !== '') {
+    control = document.createElement('select');
+    control.id = meta.id;
+    control.style.width = '320px';
+    opts = String(f.options).split(',');
+    allowEmpty = !meta.required;
+    if (allowEmpty) {
+      opt = new Option(isEn() ? '(empty)' : '（空）', '');
+      control.options[control.options.length] = opt;
+    }
+    for (i = 0; i < opts.length; i++) {
+      if (String(opts[i]) === '') {
+        continue;
+      }
+      opt = new Option(optionLabel(meta.name, opts[i]), String(opts[i]));
+      control.options[control.options.length] = opt;
+    }
+    control.value = def;
+    tdC.appendChild(control);
+  } else if (meta.type === 'number') {
+    control = document.createElement('input');
+    control.type = 'text';
+    control.id = meta.id;
+    control.size = 10;
+    control.value = def;
+    tdC.appendChild(control);
+  } else if (meta.type === 'text') {
+    control = document.createElement('textarea');
+    control.id = meta.id;
+    control.rows = 2;
+    control.cols = 50;
+    control.value = def;
+    tdC.appendChild(control);
+  } else {
+    control = document.createElement('input');
+    control.type = (f.name === 'password') ? 'password' : 'text';
+    control.id = meta.id;
+    control.size = 44;
+    control.value = def;
+    tdC.appendChild(control);
+    if (kind === 'a' && String(f.name) === 'root_folder_path' &&
+        byId('sfDriver') && byId('sfDriver').value === 'Local') {
+      btn = document.createElement('input');
+      btn.type = 'button';
+      btn.value = '选择目录…';
+      btn.oscFieldId = meta.id;
+      btn.onclick = pickLocalDirClick;
+      tdC.appendChild(document.createTextNode(' '));
+      tdC.appendChild(btn);
+    }
+  }
+
+  if (f.help || FIELD_HELP_CN[String(f.name)] ||
+      (window.DRIVER_FIELD_I18N && window.DRIVER_FIELD_I18N[String(f.name)])) {
+    appendHint(tdC, helpText(f));
+  }
+  tr.appendChild(tdC);
+  tbody.appendChild(tr);
+  meta.el = control;
+  sfFields[sfFields.length] = meta;
+}
+
+function fieldValue(meta) {
+  if (!meta || !meta.el) {
+    return '';
+  }
+  if (meta.type === 'bool') {
+    return meta.el.checked ? true : false;
+  }
+  return OSC.trimText(String(meta.el.value));
+}
+
+function adminDrivers() {
+  if (driversLoaded) {
+    return;
+  }
+  OSC.api('GET', '/api/admin/driver/list', null, function (r) {
+    var sel;
+    var keys = [];
+    var k;
+    var i;
+    var opt;
+    if (!r.ok) {
+      storageErr('读取驱动列表失败: ' + OSC.errText(r));
+      return;
+    }
+    driverList = r.data || {};
+    for (k in driverList) {
+      if (!driverList[k] || typeof driverList[k] !== 'object') {
+        continue;
+      }
+      keys[keys.length] = String(k);
+    }
+    keys.sort();
+    sel = byId('sfDriver');
+    if (!sel) {
+      return;
+    }
+    while (sel.options.length > 0) {
+      sel.remove(0);
+    }
+    for (i = 0; i < keys.length; i++) {
+      opt = new Option(driverLabel(keys[i]), keys[i]);
+      sel.options[sel.options.length] = opt;
+    }
+    if (driverList['Local']) {
+      sel.value = 'Local';
+    } else if (keys.length > 0) {
+      sel.value = keys[0];
+    }
+    driversLoaded = true;
+    onDriverChange();
+  });
+}
+
+function onDriverChange() {
+  var driver;
+  var sel;
+  if (!byId('sfDriver')) {
+    return false;
+  }
+  driver = String(byId('sfDriver').value);
+  sfFields = [];
+  clearRows(byId('commonBody'));
+  clearRows(byId('driverBody'));
+  clearStorageMsgs();
+  setText('sfFieldsLoading', '');
+  if (driver === '') {
+    setText('sfDriverHint', '请选择驱动');
+    return false;
+  }
+  setText('sfDriverHint', driverLabel(driver) + ' · 正在读取字段…');
+  setText('sfFieldsLoading', '读取中…');
+  OSC.api('GET', '/api/admin/driver/info?driver=' + OSC.utf8Encode(driver), null, function (r) {
+    var data;
+    var common;
+    var additional;
+    var cfg;
+    var i;
+    if (!r.ok) {
+      setText('sfDriverHint', driverLabel(driver) + ' · 读取失败');
+      setText('sfFieldsLoading', '');
+      storageErr('读取驱动配置失败: ' + OSC.errText(r));
+      return;
+    }
+    data = r.data || {};
+    common = data.common || [];
+    additional = data.additional || [];
+    cfg = data.config || {};
+    if (cfg.alert) {
+      showBox('storageAlert', '');
+      setText('storageAlert', String(cfg.alert));
+    }
+    for (i = 0; i < additional.length; i++) {
+      if (!additional[i] || !additional[i].name) {
+        continue;
+      }
+      addFieldRow(byId('driverBody'), additional[i], 'a', i, cfg);
+    }
+    if (additional.length === 0) {
+      setText('sfFieldsLoading', '该驱动没有额外字段');
+    }
+    for (i = 0; i < common.length; i++) {
+      if (!common[i] || !common[i].name) {
+        continue;
+      }
+      if (common[i].name === 'mount_path' || common[i].name === 'remark') {
+        continue;
+      }
+      addFieldRow(byId('commonBody'), common[i], 'c', i, cfg);
+    }
+    if (isEn()) {
+      setText('sfDriverHint', driverLabel(driver) + ' · ' + String(additional.length) +
+        ' driver fields + ' + String(sfFields.length - additional.length) + ' common fields');
+      setText('sfFieldsLoading', 'Driver ' + String(additional.length) + ' + common ' +
+        String(sfFields.length - additional.length));
+    } else {
+      setText('sfDriverHint', driverLabel(driver) + ' · 已加载 ' + String(additional.length) +
+        ' 个驱动字段 + ' + String(sfFields.length - additional.length) + ' 个通用字段');
+      setText('sfFieldsLoading', '驱动 ' + String(additional.length) + ' 个 + 通用 ' + String(sfFields.length - additional.length) + ' 个');
+    }
+    translateDom();
+  });
+  return false;
+}
+
+/* ---------------- 存储列表 ---------------- */
+
+function adminStorage() {
+  var body = byId('storageBody');
+  clearRows(body);
+  showBox('storageMsg', '');
+  setText('storageMsg', '读取存储列表中…');
+  OSC.api('GET', '/api/admin/storage/list', null, function (r) {
+    var list;
+    var i;
+    var s;
+    var tr;
+    var td;
+    if (!r.ok) {
+      showBox('storageMsg', 'bad');
+      setText('storageMsg', '读取失败: ' + OSC.errText(r));
+      return;
+    }
+    list = (r.data && r.data.content) ? r.data.content : [];
+    storageCache = list;
+    for (i = 0; i < list.length; i++) {
+      s = list[i];
+      if (!s || typeof s !== 'object') {
+        continue;
+      }
+      tr = body.insertRow ? body.insertRow(-1) : document.createElement('tr');
+      if (!body.insertRow) {
+        body.appendChild(tr);
+      }
+      addTd(tr, s.id, '');
+      addTd(tr, s.mount_path, '');
+      addTd(tr, driverLabel(s.driver), '');
+      addTd(tr, s.disabled ? '已禁用' : '启用中', '');
+      addTd(tr, s.remark, '');
+      td = el('td');
+      td.appendChild(actLink(s.disabled ? '启用' : '禁用', s,
+        s.disabled ? adminStorageEnableClick : adminStorageDisableClick));
+      td.appendChild(actLink('删除', s, adminStorageDelClick));
+      tr.appendChild(td);
+    }
+    showBox('storageMsg', '');
+    setText('storageMsg', '共 ' + list.length + ' 个存储。启用/禁用只影响该挂载点。');
+    adminDrivers();
+    translateDom();
+  });
+}
+
+function adminStorageToggle(s, enable) {
+  if (!s) {
+    return;
+  }
+  OSC.api('POST', '/api/admin/storage/' + (enable ? 'enable' : 'disable') +
+    '?id=' + String(s.id), null, function (r) {
+      if (!r.ok) {
+        showBox('adminMsg', 'bad');
+        setText('adminMsg', '操作失败: ' + OSC.errText(r));
+        return;
+      }
+      showBox('adminMsg', 'ok');
+      setText('adminMsg', enable ? '存储已启用。' : '存储已禁用。');
+      adminStorage();
+    });
+}
+
+function adminStorageEnableClick() {
+  adminStorageToggle(this.oscObj, true);
+  return false;
+}
+
+function adminStorageDisableClick() {
+  var s = this.oscObj;
+  if (!s) {
+    return false;
+  }
+  if (!window.confirm('禁用 "' + String(s.mount_path) + '" 后该挂载点将不可访问，继续吗？')) {
+    return false;
+  }
+  adminStorageToggle(s, false);
+  return false;
+}
+
+function adminStorageDelClick() {
+  var s = this.oscObj;
+  if (!s) {
+    return false;
+  }
+  if (!window.confirm('确定删除存储 "' + String(s.mount_path) + '" 吗？不可撤销。')) {
+    return false;
+  }
+  OSC.api('POST', '/api/admin/storage/delete?id=' + String(s.id), null, function (r) {
+    if (!r.ok) {
+      showBox('adminMsg', 'bad');
+      setText('adminMsg', '删除失败: ' + OSC.errText(r));
+      return;
+    }
+    showBox('adminMsg', 'ok');
+    setText('adminMsg', '存储已删除。');
+    adminStorage();
+  });
+  return false;
+}
+
+function adminStorageCreate() {
+  var driver;
+  var mount;
+  var remark;
+  var disabled;
+  var i;
+  var meta;
+  var v;
+  var missing = [];
+  var payload;
+  var addition = {};
+  var s;
+  var localRootOk = false;
+
+  clearStorageMsgs();
+  driver = byId('sfDriver') ? String(byId('sfDriver').value) : '';
+  mount = OSC.trimText(val('sfMount'));
+  remark = OSC.trimText(val('sfRemark'));
+  disabled = checked('sfDisabled');
+
+  if (driver === '') {
+    return storageErr('请选择驱动。');
+  }
+  if (mount === '') {
+    return storageErr('请填写挂载路径。');
+  }
+  if (mount.charAt(0) !== '/') {
+    return storageErr('挂载路径必须以 / 开头。');
+  }
+  mount = normMount(mount);
+  if (mount === '') {
+    return storageErr('挂载路径不能为空。');
+  }
+  if (storageCache) {
+    for (i = 0; i < storageCache.length; i++) {
+      s = storageCache[i];
+      if (s && s.mount_path && normMount(String(s.mount_path)) === mount) {
+        return storageErr('挂载路径已存在: ' + mount + '。请换一个挂载路径，否则会冲突。');
+      }
+    }
+  }
+  if (sfFields.length === 0) {
+    return storageErr('驱动配置字段尚未加载，请重新选择驱动后再试。');
+  }
+
+  for (i = 0; i < sfFields.length; i++) {
+    meta = sfFields[i];
+    v = fieldValue(meta);
+    if (meta.required && meta.type !== 'bool' && String(v) === '') {
+      missing[missing.length] = meta.label;
+      continue;
+    }
+    if (meta.type === 'number' && String(v) !== '' && isNaN(Number(v))) {
+      return storageErr('“' + meta.label + '”必须是数字。');
+    }
+    if (driver === 'Local' && meta.kind === 'a' && meta.name === 'root_folder_path') {
+      if (!isAbsServerPath(String(v))) {
+        return storageErr('本地根目录必须是绝对路径（以 / 开头，或 C:\\ 这样的盘符路径）。');
+      }
+      localRootOk = true;
+    }
+  }
+  if (missing.length > 0) {
+    return storageErr('请填写必填项: ' + missing.join('、'));
+  }
+  if (driver === 'Local' && !localRootOk) {
+    return storageErr('本地驱动必须填写根目录，请点“选择目录…”选择。');
+  }
+
+  payload = {
+    mount_path: mount,
+    driver: driver,
+    remark: remark,
+    disabled: disabled,
+    status: disabled ? 'disabled' : 'work'
+  };
+  for (i = 0; i < sfFields.length; i++) {
+    meta = sfFields[i];
+    v = fieldValue(meta);
+    if (meta.kind === 'c') {
+      if (meta.type === 'number') {
+        payload[meta.name] = (String(v) === '') ? 0 : Number(v);
+      } else if (meta.type === 'bool') {
+        payload[meta.name] = v;
+      } else {
+        payload[meta.name] = String(v);
+      }
+    } else {
+      if (meta.type === 'number') {
+        addition[meta.name] = (String(v) === '') ? '0' : String(Number(v));
+      } else {
+        addition[meta.name] = v;
+      }
+    }
+  }
+  payload.addition = OSC.toJSONString(addition);
+
+  setText('sfBusy', '创建中…');
+  OSC.api('POST', '/api/admin/storage/create', OSC.toJSONString(payload), function (r) {
+    var msg;
+    setText('sfBusy', '');
+    if (!r.ok) {
+      storageErr('创建失败: ' + OSC.errText(r));
+      return;
+    }
+    if (isEn()) {
+      msg = 'Storage created: ' + mount;
+      if (disabled) {
+        msg = msg + ' (currently disabled; enable it from the list)';
+      }
+    } else {
+      msg = '存储已创建: ' + mount;
+      if (disabled) {
+        msg = msg + '（当前为禁用，确认后到列表点“启用”）';
+      }
+    }
+    storageOk(msg);
+    adminStorage();
+  });
+  return false;
+}
+
+/* ---------------- 站点设置 ---------------- */
+
+function settingValue(key) {
+  var i;
+  var one;
+  if (!settingsCache) {
+    return '';
+  }
+  for (i = 0; i < settingsCache.length; i++) {
+    one = settingsCache[i];
+    if (one && one.key === key) {
+      return (one.value === null || typeof one.value === 'undefined') ? '' : String(one.value);
+    }
+  }
+  return '';
+}
+
+function adminSettings() {
+  showBox('settingMsg', '');
+  setText('settingMsg', '读取设置中…');
+  OSC.api('GET', '/api/admin/setting/list', null, function (r) {
+    if (!r.ok) {
+      showBox('settingMsg', 'bad');
+      setText('settingMsg', '读取失败: ' + OSC.errText(r));
+      return;
+    }
+    settingsCache = r.data || [];
+    byId('stTitle').value = settingValue('site_title');
+    byId('stAnnounce').value = settingValue('announcement');
+    byId('stLogo').value = settingValue('logo');
+    byId('stFavicon').value = settingValue('favicon');
+    showBox('settingMsg', '');
+    setText('settingMsg', '设置已读取，共 ' + settingsCache.length + ' 项；本页只改下面四项。');
+    translateDom();
+  });
+}
+
+function adminSettingSave() {
+  var data = settingsCache;
+  var i;
+  var one;
+  var map = {
+    site_title: byId('stTitle').value,
+    announcement: byId('stAnnounce').value,
+    logo: byId('stLogo').value,
+    favicon: byId('stFavicon').value
+  };
+  var changed = 0;
+  if (!data) {
+    window.alert('设置尚未读取，请重新打开本页签。');
+    return false;
+  }
+  for (i = 0; i < data.length; i++) {
+    one = data[i];
+    if (!one || !one.key) {
+      continue;
+    }
+    if (map[one.key] !== null && typeof map[one.key] !== 'undefined') {
+      one.value = map[one.key];
+      changed++;
+    }
+  }
+  if (changed === 0) {
+    window.alert('没有找到可保存的站点设置项。');
+    return false;
+  }
+  showBox('settingMsg', '');
+  setText('settingMsg', '正在保存设置…');
+  OSC.api('POST', '/api/admin/setting/save', OSC.toJSONString(data), function (r) {
+    if (!r.ok) {
+      showBox('settingMsg', 'bad');
+      setText('settingMsg', '保存失败: ' + OSC.errText(r));
+      return;
+    }
+    showBox('settingMsg', 'ok');
+    setText('settingMsg', '设置已保存。');
+  });
+  return false;
+}
+
+/* ---------------- 启动 ---------------- */
+
+function adminBoot() {
+  var tab = qsValue('tab');
+  if (tab !== 'storage' && tab !== 'settings') {
+    tab = 'users';
+  }
+  if (OSC.getToken() === '') {
+    adminShowLogin('');
+    return;
+  }
+  setText('who', '校验登录中…');
+  OSC.api('GET', '/api/me', null, function (r) {
+    var me;
+    if (!r.ok) {
+      OSC.clearToken();
+      adminShowLogin('登录已失效，请重新登录。');
+      return;
+    }
+    me = r.data || {};
+    if (!(me.role === 2 || me.role === '2')) {
+      location.replace('index.html');
+      return;
+    }
+    adminShowPanel(me, tab);
+  });
+}
+
+adminBoot();
+translateDom();
+
+</script>
+<div style="margin:8px;padding:4px 0;font-size:12px;color:#5a6b7c;">
+  <a href="index.html" style="color:#1f5f9e;text-decoration:none;">关于</a>
+  <span style="color:#9aa7b4;padding:0 4px;">|</span>
+  <a href="#" id="langZh" onclick="return setAdminLang('zh');" style="color:#1f5f9e;text-decoration:none;">中文</a>
+  <span style="color:#9aa7b4;padding:0 4px;">|</span>
+  <a href="#" id="langEn" onclick="return setAdminLang('en');" style="color:#1f5f9e;text-decoration:none;">English</a>
+</div>
+<script type="text/javascript">
+if (typeof translateDom === 'function') { translateDom(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+OpenStarCloud
+Copyright (c) 2026 OpenStarCloud / Jitaimei Studio
+
+This tree is a source-code snapshot of OpenStarCloud components prepared for open-source release.
+The project is licensed under the GNU Affero General Public License, version 3 (AGPL-3.0).
+See the top-level LICENSE file. Unless a file states otherwise, the project code is distributed
+under AGPL-3.0. Third-party code and dependencies retain their own notices and licenses.
+
+## Upstream projects
+
+- OpenList (OpenListTeam/OpenList, https://github.com/OpenListTeam/OpenList), licensed under
+  AGPL-3.0. `osc-android/backend/` is an embedded, modified copy of the OpenList v4.2.10 Go
+  backend (module path `github.com/OpenListTeam/OpenList/v4`). Upstream copyright notices in
+  those files are retained. The Windows desktop and legacy packages bundle official OpenList
+  binaries at build time; those binaries are not included in this source tree.
+- OpenList-Frontend (OpenListTeam/OpenList-Frontend, official SolidJS frontend) is used as a
+  behavior/feature reference. This tree does not include its source code; the ES5/ES3 frontend
+  here is an independent implementation.
+- OpenLFPanNext is referenced as a reference implementation by the project owner. Its code and
+  license text were not found in the source tree used for this snapshot; the project owner must
+  confirm the exact upstream project and license before publishing.
+- Some OpenStarCloud behavior is also based on the OpenList API, which is a community fork of AList.
+
+## Third-party libraries included in the source tree
+
+- highlight.js v11.9.0 - BSD-3-Clause. Files: `vendor/highlight/` in each web asset copy.
+  The license text was added as `vendor/highlight/LICENSE` in those copies.
+- PDF.js (pdfjs-dist) v3.24.1 - Apache-2.0. Files: `vendor/pdfjs/`. The upstream LICENSE file is
+  included as `vendor/pdfjs/LICENSE`.
+- gowebdav - BSD-3-Clause. Included under `osc-android/backend/pkg/gowebdav/` and retains its
+  `LICENSE` file.
+- Other Go modules: see `osc-android/backend/go.mod` and `go.sum`. Each module keeps its own
+  license and copyright notices.
+- Installer/build toolchains (7-Zip, NSIS, WiX Toolset, Inno Setup, InnoExtract, TCC, etc.) are
+  not included in this tree. If they are obtained separately, their own licenses apply.
+
+## Notes
+
+- The source tree contains no external CDN references for the frontend libraries; highlight.js
+  and PDF.js are vendored locally.
+- This program is provided AS IS, without warranty of any kind. See the AGPL-3.0 text for the
+  full disclaimer and obligations.
+- AGPL-3.0 section 13 applies to network interaction: users interacting with a modified version
+  over a network must be offered access to its Corresponding Source.
+- Maintainer contact from existing build metadata: contact@jitaimei.top.

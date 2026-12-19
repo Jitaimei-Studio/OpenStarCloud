@@ -1,0 +1,27 @@
+{
+  "_note": "Example only. Copy to config.json and set admin_user/admin_password/token_secret before use. Never commit the real config.json.",
+  "admin_password": "",
+  "admin_user": "",
+  "allow_indexed": true,
+  "allow_mounted": true,
+  "announcement": "",
+  "download_chunk_size": 65536,
+  "favicon": "",
+  "host": "0.0.0.0",
+  "log_file": "logs/osc-server.log",
+  "port": 9178,
+  "roots": [
+    "testdata"
+  ],
+  "search_max_depth": 12,
+  "search_max_nodes": 20000,
+  "search_max_results": 2000,
+  "search_max_seconds": 3.0,
+  "site_footer": "",
+  "site_header": "",
+  "site_title": "OpenStarCloud",
+  "token_secret": "",
+  "token_ttl_seconds": 604800,
+  "version": "v4.2.10-osc-legacy",
+  "web_dir": "web"
+}

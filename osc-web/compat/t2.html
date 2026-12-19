@@ -1,0 +1,24 @@
+<!DOCTYPE HTML>
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=gb2312">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<title>t2</title>
+<script type="text/javascript">
+function w(s){ document.write(s); }
+</script>
+</head>
+<body bgcolor="#ffffff">
+<font face="Arial" size="2">
+<div id="out">t2 最小脚本页面<br></div>
+<script type="text/javascript">
+w('脚本执行到第一行<br>');
+var s = 'a' + 'b';
+w('字符串拼接 OK: ' + s + '<br>');
+var arr = [];
+arr[arr.length] = 1;
+w('数组写入 OK: ' + arr[0] + '<br>');
+if (typeof XMLHttpRequest !== 'undefined') { w('有 XMLHttpRequest<br>'); }
+if (typeof ActiveXObject !== 'undefined') { w('有 ActiveXObject<br>'); }
+w('全部执行完毕，没有崩溃说明基础脚本没问题<br>');
+</script>
+</font>
+</body></html>

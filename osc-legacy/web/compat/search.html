@@ -1,0 +1,334 @@
+﻿<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenStarCloud 搜索 v1.1.36</title>
+<script type="text/javascript">var OSC_NOAUTO = 1; var OSC_MODE = 'compat';</script>
+<style type="text/css">
+html,body { margin:0; padding:0; }
+body { background-color:#ffffff; color:#2c3a47; font-family:Tahoma,Arial,"Microsoft YaHei","SimSun",sans-serif; font-size:13px; }
+.srchtbl { border-collapse:collapse; margin:6px 10px; }
+.srchtbl td { padding:4px 6px; }
+.filetbl { border-collapse:collapse; width:100%; background-color:#ffffff; }
+.filetbl th { background-color:#33475b; color:#ffffff; border-bottom:1px solid #1c2a38; font-size:12px; font-weight:bold; padding:7px 8px; text-align:left; }
+.filetbl td { border-bottom:1px solid #e6ebf0; padding:6px 8px; font-size:12px; vertical-align:top; }
+.c-size { text-align:right; white-space:nowrap; color:#5a6b7c; width:80px; }
+.c-ops { text-align:right; white-space:nowrap; width:120px; }
+.c-par { color:#5a6b7c; font-size:11px; }
+.msg { margin:6px 10px; padding:6px 10px; border:1px solid #c3cedb; background-color:#f7f9fb; color:#44576a; font-size:12px; }
+.bad { border:1px solid #c98b8b; background-color:#fdf0f0; color:#8a2b2b; }
+</style>
+</head>
+<body bgcolor="#ffffff" text="#2c3a47">
+
+<div style="background-color:#33475b;color:#ffffff;padding:8px 10px;border-bottom:3px solid #1f5f9e;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="left"><b style="font-size:15px;">OpenStarCloud 搜索</b>
+      <span style="color:#a9c4de;font-size:12px;padding-left:6px;">全站关键字</span></td>
+    <td align="right" style="font-size:12px;">
+      <a href="index.html" style="color:#dce9f7;">返回列表</a>
+    </td>
+  </tr>
+</table>
+</div>
+
+<form action="search.html" method="get" onsubmit="return srchGo();">
+<table class="srchtbl" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td>关键字:</td>
+    <td><input type="text" name="q" id="srchInput" size="28" value=""></td>
+    <td><input type="submit" value="搜索"></td>
+  </tr>
+</table>
+</form>
+
+<div class="msg" id="srchInfo">输入关键字后回车或点“搜索”。</div>
+
+<table class="filetbl" cellpadding="0" cellspacing="0" border="0">
+  <thead>
+    <tr>
+      <th>名称</th>
+      <th>所在目录</th>
+      <th class="c-size">大小</th>
+      <th class="c-ops">操作</th>
+    </tr>
+  </thead>
+  <tbody id="srBody">
+    <tr><td colspan="4" class="msg">尚未搜索。</td></tr>
+  </tbody>
+</table>
+
+<script type="text/javascript" src="compat.js?v=1.1.36"></script>
+<script type="text/javascript">
+
+var srchQ = '';
+var srchBusy = false;
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, text) {
+  var el = byId(id);
+  if (!el) {
+    return;
+  }
+  el.innerHTML = '';
+  el.appendChild(document.createTextNode(String(text)));
+}
+
+function qDecode(v) {
+  var s = String(v);
+  var out = '';
+  var i;
+  for (i = 0; i < s.length; i++) {
+    out = out + (s.charAt(i) === '+' ? ' ' : s.charAt(i));
+  }
+  var d = OSC.utf8Decode(out);
+  return (d === null) ? out : d;
+}
+
+function qsValue(name) {
+  var q = String(location.search ? location.search : '');
+  var parts;
+  var i;
+  var eq;
+  if (q.charAt(0) === '?') {
+    q = q.substring(1);
+  }
+  if (q === '') {
+    return '';
+  }
+  parts = q.split('&');
+  for (i = 0; i < parts.length; i++) {
+    eq = parts[i].split('=');
+    if (eq[0] === name) {
+      return (eq.length > 1) ? qDecode(eq[1]) : '';
+    }
+  }
+  return '';
+}
+
+function hasSub2(s, sub) {
+  var i;
+  var j;
+  var n = sub.length;
+  if (n === 0) {
+    return true;
+  }
+  for (i = 0; i + n <= s.length; i++) {
+    j = 0;
+    while (j < n && s.charAt(i + j) === sub.charAt(j)) {
+      j++;
+    }
+    if (j === n) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function addCell(tr, text, cls) {
+  var td = document.createElement('td');
+  if (cls) {
+    td.className = cls;
+  }
+  td.appendChild(document.createTextNode(text === null || typeof text === 'undefined' ? '' : String(text)));
+  tr.appendChild(td);
+  return td;
+}
+
+function addLinkCell(tr, label, href, blank) {
+  var td = document.createElement('td');
+  var a = document.createElement('a');
+  a.href = href;
+  a.style.color = '#1f5f9e';
+  a.style.textDecoration = 'none';
+  if (blank) {
+    a.target = '_blank';
+  }
+  a.appendChild(document.createTextNode(label));
+  td.appendChild(a);
+  tr.appendChild(td);
+  return td;
+}
+
+function srchGo() {
+  var v = byId('srchInput') ? byId('srchInput').value : srchQ;
+  var q = OSC.trimText(v);
+  if (q === '') {
+    window.alert('请输入搜索关键字。');
+    return false;
+  }
+  location.href = 'search.html?q=' + OSC.utf8Encode(q);
+  return false;
+}
+
+function clearRows(tbody) {
+  while (tbody.rows && tbody.rows.length > 0) {
+    tbody.deleteRow(tbody.rows.length - 1);
+  }
+}
+
+function srchFail(text) {
+  var tbody = byId('srBody');
+  clearRows(tbody);
+  var tr = tbody.insertRow ? tbody.insertRow(-1) : document.createElement('tr');
+  if (!tbody.insertRow) {
+    tbody.appendChild(tr);
+  }
+  var td = document.createElement('td');
+  td.colSpan = 4;
+  td.className = 'msg bad';
+  td.appendChild(document.createTextNode(text));
+  tr.appendChild(td);
+  setText('srchInfo', text);
+}
+
+function srchRender(list, q) {
+  var tbody = byId('srBody');
+  var i;
+  var it;
+  var name;
+  var parent;
+  var isDir;
+  var full;
+  var kind;
+  var href;
+  var tr;
+  var td;
+  var a;
+  var shown = 0;
+  clearRows(tbody);
+  if (!list || list.length === 0) {
+    srchFail('没有找到包含“' + q + '”的条目。');
+    return;
+  }
+  for (i = 0; i < list.length; i++) {
+    it = list[i];
+    if (!it || typeof it !== 'object') {
+      continue;
+    }
+    name = (it.name === null || typeof it.name === 'undefined') ? '' : String(it.name);
+    parent = (it.parent === null || typeof it.parent === 'undefined') ? '/' : String(it.parent);
+    if (parent === '') {
+      parent = '/';
+    }
+    isDir = (it.is_dir === true || it.type === 1 || it.type === '1');
+    full = OSC.joinPath(OSC.normPath(parent), name);
+    tr = tbody.insertRow ? tbody.insertRow(-1) : document.createElement('tr');
+    if (!tbody.insertRow) {
+      tbody.appendChild(tr);
+    }
+
+    /* 名称: 目录进列表, 可预览文件进预览页, 其余直接下载 */
+    td = document.createElement('td');
+    a = document.createElement('a');
+    if (isDir) {
+      href = 'index.html#' + OSC.encodePath(full);
+    } else {
+      kind = OSC.previewKind(name);
+      if (kind !== '') {
+        href = OSC.buildPreviewUrl(full, it.sign, kind);
+      } else {
+        href = OSC.buildDownloadUrl(full, it.sign);
+      }
+    }
+    a.href = href;
+    if (!isDir) {
+      a.target = '_blank';
+    }
+    a.style.color = isDir ? '#1b2b3a' : '#1f5f9e';
+    if (isDir) {
+      a.style.fontWeight = 'bold';
+    }
+    a.appendChild(document.createTextNode(isDir ? (name + '/') : name));
+    td.appendChild(a);
+    tr.appendChild(td);
+
+    addCell(tr, parent, 'c-par');
+    addCell(tr, isDir ? '<DIR>' : OSC.formatSize(it.size), 'c-size');
+
+    td = document.createElement('td');
+    td.className = 'c-ops';
+    a = document.createElement('a');
+    a.href = 'index.html#' + OSC.encodePath(OSC.normPath(parent));
+    a.style.color = '#1f5f9e';
+    a.appendChild(document.createTextNode('所在目录'));
+    td.appendChild(a);
+    if (!isDir) {
+      td.appendChild(document.createTextNode(' | '));
+      a = document.createElement('a');
+      a.href = '#';
+      a.style.color = '#1f5f9e';
+      a.oscFull = full;
+      a.oscSign = it.sign;
+      a.onclick = function () {
+        OSC.startDownload(this.oscFull, this.oscSign);
+        return false;
+      };
+      a.appendChild(document.createTextNode('下载'));
+      td.appendChild(a);
+    }
+    tr.appendChild(td);
+    shown++;
+  }
+  setText('srchInfo', '关键字“' + q + '”共找到 ' + shown + ' 条（最多显示 50 条）。');
+}
+
+function srchRun(q) {
+  var body;
+  if (srchBusy) {
+    return;
+  }
+  srchBusy = true;
+  setText('srchInfo', '正在搜索: ' + q + ' …');
+  body = OSC.toJSONString({
+    parent: '/',
+    keywords: q,
+    scope: 0,
+    page: 1,
+    per_page: 50,
+    password: ''
+  });
+  OSC.api('POST', '/api/fs/search', body, function (r) {
+    var list;
+    srchBusy = false;
+    if (!r.ok) {
+      srchFail('搜索失败: ' + OSC.errText(r));
+      return;
+    }
+    list = (r.data && r.data.content) ? r.data.content : [];
+    srchRender(list, q);
+  });
+}
+
+function srchBoot() {
+  var q = qsValue('q');
+  if (q === '') {
+    q = qsValue('keywords');
+  }
+  srchQ = OSC.trimText(q);
+  if (byId('srchInput')) {
+    byId('srchInput').value = srchQ;
+  }
+  if (srchQ === '') {
+    setText('srchInfo', '输入关键字后回车或点“搜索”。');
+    document.title = '搜索 v1.1.36';
+    return;
+  }
+  document.title = '搜索 ' + srchQ + ' v1.1.36';
+  srchRun(srchQ);
+}
+
+srchBoot();
+
+</script>
+</body>
+</html>
+
+

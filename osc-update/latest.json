@@ -1,0 +1,22 @@
+{
+    "version":  "0.4.29",
+    "versionCode":  37,
+    "fileName":  "OpenStarCloud-0.4.29-android.apk",
+    "size":  89554685,
+    "sha256":  "5f4a4584bfff7757058b87c4a7059ebefa28c0bc83d8818704e4218aaa8ae068",
+    "minVersionCode":  1,
+    "downloadUrl":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/OpenStarCloud-0.4.29-android.apk?sign=REDACTED\u0026v=0.4.29-5f4a4584",
+    "downloadUrlX86":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/OpenStarCloud-0.4.29-android-x86.apk?sign=REDACTED\u0026v=0.4.29-952087c2",
+    "sizeX86":  96520041,
+    "sha256X86":  "952087c2d5df18ddf140eb80d95c400a692a83426b5921b1573062cfca630890",
+    "notes":  [
+                  "后端 conf.Version 注入 v4.2.10",
+                  "关于页后端/versions.json/version 输出一致",
+                  "0.4.29 / versionCode 37"
+              ],
+    "notesEn":  [
+                    "Backend conf.Version injected as v4.2.10",
+                    "About page, versions.json and version output now agree",
+                    "0.4.29 / versionCode 37"
+                ]
+}

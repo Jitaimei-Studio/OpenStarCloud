@@ -1,0 +1,233 @@
+﻿<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<title>OpenStarCloud 压测 v1.1.36</title>
+<link rel="stylesheet" type="text/css" href="compat.css?v=1.1.36">
+<script type="text/javascript">var OSC_MODE = 'index';</script>
+</head>
+<body>
+
+<div id="page">
+
+<div class="topbar" id="topbar">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="left">
+      <span class="brand"><img src="../assets/icons/osc-icon-32.png" alt="" style="width:22px;height:22px;vertical-align:-5px;margin-right:6px;border-radius:5px">OpenStarCloud</span>
+      <span class="hdr-site">防泄漏压测 · 100 次进目录/返回</span>
+    </td>
+    <td align="right" class="hdr-r">
+      <a href="index.html">电脑版</a>
+      <span class="sep">|</span>
+      <a href="stress2.html">极简压测</a>
+      <span class="sep">|</span>
+      <a href="s1.html">s1</a>
+      <span class="sep">|</span>
+      <a href="s2.html">s2</a>
+      <span class="sep">|</span>
+      <a href="s3.html">s3</a>
+    </td>
+  </tr>
+</table>
+</div>
+
+<div id="stressFlags" style="margin:6px 10px;padding:6px 8px;border:1px solid #d6c9a8;background-color:#fffdf2;color:#5a4b2f;font-size:12px;">开关: 解析中</div>
+
+<div id="stressOut" style="margin:6px 10px;padding:6px 8px;border:1px solid #c3cedb;background-color:#f7f9fb;color:#33475b;font-size:12px;">压测未开始</div>
+
+<div id="stressErr" style="display:none;margin:6px 10px;padding:6px 8px;border:1px solid #c98b8b;background-color:#fdf0f0;color:#8a2b2b;font-size:12px;"></div>
+
+<div class="crumb" id="crumb">当前: /</div>
+<div class="msg" id="msg" style="display:none"></div>
+<div class="status" id="status">正在初始化</div>
+
+<table class="card" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="card-in">
+      <table class="filetbl" id="fileTable" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <thead>
+          <tr>
+            <th class="c-name" align="left">名称</th>
+            <th class="c-size" align="right">大小</th>
+            <th class="c-time" align="right">时间</th>
+          </tr>
+        </thead>
+        <tbody id="fileBody">
+          <tr><td colspan="3" class="empty">正在加载</td></tr>
+        </tbody>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<div class="pager" id="pager">共 0 项</div>
+
+<div class="note" id="siteHeader" style="display:none">
+  <div id="siteHeaderText" class="md"></div>
+  <a class="note-toggle" id="hdrToggle" href="#" onclick="return OSC.toggleNote('hdr');" style="display:none">收起</a>
+</div>
+
+<div class="note" id="readme" style="display:none">
+  <div class="note-title" id="readmeTitle">站点说明</div>
+  <div id="readmeText" class="md"></div>
+  <a class="note-toggle" id="readmeToggle" href="#" onclick="return OSC.toggleNote('rdm');" style="display:none">收起</a>
+</div>
+
+<div class="aboutbar">
+  <a class="btn" id="btnAbout" href="#" title="关于本页" onclick="return OSC.toggleAbout();">关于</a>
+</div>
+
+<div class="aboutbox" id="aboutBox" style="display:none">
+  <b>OpenStarCloud</b>
+  <span class="about-ver" id="aboutVersion"></span>
+  <br>
+  站点: <span id="aboutSite">OpenList</span>
+  <br>
+  兼容模式 · 只读浏览
+  <br>
+  <a href="../../" title="返回标准版">返回标准版</a>
+</div>
+
+<div class="foot">
+  <span id="footStat">共 0 项 · 当前: /</span>
+  <br>
+  <span id="transportNote">传输通道: 未使用</span>
+  <span class="sep">&middot;</span>
+  <span id="channelInfo">通道: 检测中</span>
+  <br>
+  压测页：元素数只在开始/结束时各统计一次
+</div>
+
+</div>
+
+<script type="text/javascript" src="compat.js?v=1.1.36"></script>
+<script type="text/javascript">
+var STRESS_TOTAL = 100;
+var STRESS_GAP = 300;
+var STRESS_SUB = '/2024级新九年级';
+
+var stressCount = 0;
+var stressInSub = false;
+var stressDone = false;
+var stressStart = 0;
+var stressStartNodes = -1;
+var stressLine = null;
+var stressFlags = '';
+var stressWatch = 0;
+
+/* 只改一行文字: 直接写文本节点的 nodeValue, 不重建 DOM、不拼长字符串 */
+function setLine(text) {
+  if (stressLine && stressLine.firstChild) {
+    stressLine.firstChild.nodeValue = text;
+  }
+}
+
+/* 全量节点集合只在开始/结束各取一次, 循环里绝不调用 */
+function countNodesOnce() {
+  var els = document.getElementsByTagName ? document.getElementsByTagName('*') : null;
+  if (els) {
+    return els.length;
+  }
+  if (document.all) {
+    return document.all.length;
+  }
+  return -1;
+}
+
+function flagsText() {
+  var sw = {};
+  var out = '';
+  var keys = ['nohash', 'noajax', 'noremove', 'nocrumb', 'nomd'];
+  var i;
+  if (window.OSC && OSC.switches) {
+    sw = OSC.switches();
+  }
+  for (i = 0; i < keys.length; i++) {
+    if (sw[keys[i]] === true) {
+      out = out + keys[i] + '=1 ';
+    }
+  }
+  if (sw.low === true) {
+    out = out + 'low=1 ';
+  }
+  return out;
+}
+
+function showErr(text) {
+  var box = document.getElementById('stressErr');
+  if (box) {
+    box.style.display = '';
+    box.innerHTML = text;
+  }
+}
+
+function stressStep() {
+  if (stressDone) {
+    return;
+  }
+  if (stressCount >= STRESS_TOTAL) {
+    stressDone = true;
+    var endMs = (new Date()).getTime();
+    var nodes = countNodesOnce();
+    setLine('DONE | 次数 ' + stressCount + '/' + STRESS_TOTAL +
+      ' | 元素数 ' + nodes + ' (开始 ' + stressStartNodes + ')' +
+      ' | 耗时 ' + (endMs - stressStart) + 'ms' +
+      ' | 最后步骤 ' + (OSC.lastStep ? OSC.lastStep() : '?'));
+    document.title = 'stress done v1.1.36';
+    return;
+  }
+  stressCount++;
+  if (stressInSub) {
+    OSC.goDir('/');
+  } else {
+    OSC.goDir(STRESS_SUB);
+  }
+  stressInSub = !stressInSub;
+  setLine('次数 ' + stressCount + '/' + STRESS_TOTAL + ' · ' + stressFlags);
+  setTimeout(stressStep, STRESS_GAP);
+}
+
+function stressWait() {
+  var rows = 0;
+  var tb = document.getElementById('fileBody');
+  if (tb && tb.rows) {
+    rows = tb.rows.length;
+  }
+  if (window.OSC && rows > 1) {
+    stressStart = (new Date()).getTime();
+    stressStartNodes = countNodesOnce();
+    stressFlags = flagsText();
+    setLine('BASE | 次数 0/' + STRESS_TOTAL + ' | 元素数 ' + stressStartNodes + ' · ' + stressFlags);
+    setTimeout(stressStep, STRESS_GAP);
+    return;
+  }
+  stressWatch++;
+  if (stressWatch > 60) {
+    showErr('等待首屏加载超时 (rows=' + rows + ')');
+    return;
+  }
+  setTimeout(stressWait, 300);
+}
+
+(function () {
+  var prev = window.onerror;
+  window.onerror = function (msg, url, line) {
+    showErr('压测出错: ' + msg + ' (行 ' + line + ') | 已执行 ' + stressCount +
+      ' 次 | lastStep ' + (window.OSC && OSC.lastStep ? OSC.lastStep() : '?'));
+    if (prev) {
+      prev(msg, url, line);
+    }
+    return true;
+  };
+  stressLine = document.getElementById('stressOut');
+  setTimeout(stressWait, 400);
+})();
+</script>
+
+</body>
+</html>
+
+

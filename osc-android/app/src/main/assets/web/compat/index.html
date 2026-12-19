@@ -1,0 +1,133 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+<meta http-equiv="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenStarCloud 电脑版 v1.1.32</title>
+<link rel="stylesheet" type="text/css" href="compat.css?v=1.1.34">
+<script type="text/javascript">var OSC_MODE = 'index';</script>
+</head>
+<body>
+
+<div id="page">
+
+<div class="topbar" id="topbar">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="left">
+      <font color="#ffffff"><span class="brand"><img src="../assets/icons/osc-icon-32.png" alt="" style="width:22px;height:22px;vertical-align:-5px;margin-right:6px;border-radius:5px">OpenStarCloud</span></font>
+      <font color="#dce9f7"><span class="hdr-site" id="siteName">OpenList</span></font>
+    </td>
+    <td align="right" class="hdr-r">
+      <a class="btn" href="../../" title="返回标准版"><font color="#ffffff">标准版</font></a>
+      <a class="btn" id="btnRefresh" href="#"><font color="#ffffff">刷新</font></a>
+      <span class="sep">|</span>
+      <a href="mobile.html"><font color="#ffffff">手机版</font></a>
+    </td>
+  </tr>
+</table>
+</div>
+
+<div class="toolbar" id="toolbar">
+  <span id="oscWriteBar"></span><a href="search.html" title="搜索文件">搜索</a>
+</div>
+
+<div class="note" id="siteHeader" style="display:none">
+  <div id="siteHeaderText" class="md"></div>
+  <a class="note-toggle" id="hdrToggle" href="#" onclick="return OSC.toggleNote('hdr');" style="display:none">收起</a>
+</div>
+
+<div class="announce" id="announce" style="display:none">
+  <div id="announceOne"></div>
+  <div id="announceFull" style="display:none"></div>
+  <a class="announce-toggle" id="announceToggle" href="#">展开</a>
+</div>
+
+<div class="crumb" id="crumb">当前: /</div>
+<div class="msg" id="msg" style="display:none"></div>
+<div class="opmsg" id="opMsg" style="display:none"></div>
+
+<div class="status" id="status" style="display:none">正在初始化</div>
+
+<table class="card" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="card-in">
+      <table class="filetbl" id="fileTable" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <thead>
+          <tr>
+            <th class="c-name" align="left">名称</th>
+            <th class="c-size" align="right">大小</th>
+            <th class="c-time" align="right">时间</th>
+            <th class="c-ops" align="right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="fileBody">
+          <tr><td colspan="4" class="empty">正在加载</td></tr>
+        </tbody>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<div class="pager" id="pager">共 0 项</div>
+
+<div class="note" id="readme" style="display:none">
+  <div class="note-title" id="readmeTitle">站点说明</div>
+  <div id="readmeText" class="md"></div>
+  <a class="note-toggle" id="readmeToggle" href="#" onclick="return OSC.toggleNote('rdm');" style="display:none">收起</a>
+</div>
+
+<div class="aboutbar">
+  <a class="btn" id="btnAbout" href="#" title="关于本页" onclick="return OSC.toggleAbout();">关于</a>
+  <span id="authBar"></span>
+  <span style="margin-left:10px;white-space:nowrap;"><a id="langZh" href="#" onclick="return OSC.setLangPref('zh');" style="text-decoration:none;">中文</a><span style="padding:0 4px;">|</span><a id="langEn" href="#" onclick="return OSC.setLangPref('en');" style="text-decoration:none;">English</a></span>
+</div>
+
+<div class="aboutbox" id="aboutBox" style="display:none">
+  <b>OpenStarCloud</b>
+  <span class="about-ver" id="aboutVersion"></span>
+  <br>
+  站点: <span id="aboutSite">OpenList</span>
+  <br>
+  兼容模式 · 文件浏览 / 下载 / 搜索
+  <br>
+  兼容基线: Windows 95 / IE5.0 及以上
+  <br>
+  <a href="../../" title="返回标准版">返回标准版</a>
+</div>
+
+<div class="foot">
+  <span id="footStat">共 0 项 · 当前: /</span>
+  <br>
+  <span id="transportNote">传输通道: 未使用</span>
+  <span class="sep">&middot;</span>
+  <span>登录后可写</span>
+  <br>
+  <span id="channelInfo">通道: 检测中</span>
+  <br>
+  OpenStarCloud 电脑版 - table 布局 / 无框架 / ES3 / Win95+IE5.0 起
+  <a id="debugClose" href="#" onclick="return OSC.closeDebug();" style="display:none;color:#1f5f9e;padding-left:8px;">关闭调试</a>
+</div>
+
+</div>
+
+<iframe id="oscDlFrame" name="oscDlFrame" src="about:blank" style="display:none;width:0;height:0;border:0"></iframe>
+
+<noscript>
+<div class="msg">本页面需要启用 JavaScript 才能浏览文件。</div>
+</noscript>
+
+<script type="text/javascript" src="compat.js?v=1.1.34"></script>
+<script type="text/javascript">
+(function () {
+  var l = OSC.getLangPref();
+  var z = document.getElementById('langZh');
+  var e = document.getElementById('langEn');
+  if (z) { z.style.fontWeight = (l === 'zh') ? 'bold' : 'normal'; }
+  if (e) { e.style.fontWeight = (l === 'en') ? 'bold' : 'normal'; }
+})();
+</script>
+</body>
+</html>

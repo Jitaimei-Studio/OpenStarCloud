@@ -1,0 +1,13 @@
+[Unit]
+Description=OpenStarCloud Desktop (official OpenList backend)
+Documentation=file:///usr/share/doc/openstarcloud/README.Debian
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/openstarcloud --no-browser
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
