@@ -272,6 +272,10 @@ def main(argv):
                resp.status, (obj or {}).get('code'), data.get('title'),
                data.get('version'), data.get('allow_indexed'), data.get('allow_mounted')))
 
+    version_text = data.get('version') or u''
+    ok = (version_text == u'v0.1.0-legacy' and u'4.2.10' not in version_text)
+    record('settings.version = 自研后端版本号', ok, 'version=%r' % (version_text,))
+
     # ---- 2. 登录失败 -------------------------------------------------------
     resp, obj, raw = call('POST', '/api/auth/login',
                           {'username': 'admin', 'password': 'wrong-password'})

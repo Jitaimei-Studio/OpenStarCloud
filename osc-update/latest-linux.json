@@ -1,0 +1,23 @@
+{
+    "version": "0.1.13-1",
+    "versionCode": 113,
+    "notes": [
+        "Linux 版接入更新检查：openstarcloud --check-update / --update",
+        "按 dpkg 架构自动区分 amd64 与 i386，只下载对应架构的包",
+        "i386 后端改为自行交叉编译的静态二进制，Debian 10/11 亦可安装"
+    ],
+    "arch": {
+        "amd64": {
+            "fileName": "openstarcloud-desktop_0.1.13-1_amd64.deb",
+            "size": 59353498,
+            "sha256": "5bacfe3eb47e877f481c688068f28602666edffb22673edb0dd00a2bf7f045da",
+            "downloadUrl": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/linux/openstarcloud-desktop_0.1.13-1_amd64.deb?sign=REDACTED&v=0.1.13-1-5bacfe3e"
+        },
+        "i386": {
+            "fileName": "openstarcloud-desktop_0.1.13-1_i386.deb",
+            "size": 33857702,
+            "sha256": "1b792eb897e7194e7af5c610eb493bed94680f00170bf1d0267f7fec0da1778a",
+            "downloadUrl": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/linux/openstarcloud-desktop_0.1.13-1_i386.deb?sign=REDACTED&v=0.1.13-1-1b792eb8"
+        }
+    }
+}

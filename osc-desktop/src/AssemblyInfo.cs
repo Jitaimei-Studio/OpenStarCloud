@@ -6,6 +6,6 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyProduct("OpenStarCloud")]
 [assembly: AssemblyCompany("OpenStarCloud")]
 [assembly: AssemblyCopyright("OpenStarCloud")]
-[assembly: AssemblyVersion("0.1.12.0")]
-[assembly: AssemblyFileVersion("0.1.12.0")]
+[assembly: AssemblyVersion("0.1.17.0")]
+[assembly: AssemblyFileVersion("0.1.17.0")]
 [assembly: ComVisible(false)]

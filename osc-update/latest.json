@@ -1,22 +1,32 @@
 {
-    "version":  "0.4.29",
-    "versionCode":  37,
-    "fileName":  "OpenStarCloud-0.4.29-android.apk",
-    "size":  89554685,
-    "sha256":  "5f4a4584bfff7757058b87c4a7059ebefa28c0bc83d8818704e4218aaa8ae068",
-    "minVersionCode":  1,
-    "downloadUrl":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/OpenStarCloud-0.4.29-android.apk?sign=REDACTED\u0026v=0.4.29-5f4a4584",
-    "downloadUrlX86":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/OpenStarCloud-0.4.29-android-x86.apk?sign=REDACTED\u0026v=0.4.29-952087c2",
-    "sizeX86":  96520041,
-    "sha256X86":  "952087c2d5df18ddf140eb80d95c400a692a83426b5921b1573062cfca630890",
-    "notes":  [
-                  "后端 conf.Version 注入 v4.2.10",
-                  "关于页后端/versions.json/version 输出一致",
-                  "0.4.29 / versionCode 37"
-              ],
-    "notesEn":  [
-                    "Backend conf.Version injected as v4.2.10",
-                    "About page, versions.json and version output now agree",
-                    "0.4.29 / versionCode 37"
-                ]
+    "version": "0.4.34",
+    "versionCode": 42,
+    "fileName": "OpenStarCloud-0.4.34-android.apk",
+    "size": 91128950,
+    "sha256": "f4ebd427c93a9a2c8d3cd663a5bc0f51a50866bc319cc67e9306d72c1d073d65",
+    "minVersionCode": 1,
+    "downloadUrl": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/OpenStarCloud-0.4.34-android.apk?sign=REDACTED&v=0.4.34-f4ebd427",
+    "notes": [
+        "检查更新动画改为帧序列（不再用 WebView/视频解码），Android 5.0 可正常播放，不再闪退",
+        "x86 设备优先下载 x86 安装包，不再误选 ARM 包",
+        "动画必须完整播完，结果先到则 4 倍速播完再切结果界面",
+        "0.4.34 / versionCode 42"
+    ],
+    "notesEn": [
+        "Check-for-updates animation is now a frame sequence (no WebView/video decoding), works on Android 5.0 without crashing",
+        "x86 devices now prefer the x86 package instead of the ARM one",
+        "Animation always plays to the end; if the result arrives early it is sped up 4x",
+        "0.4.34 / versionCode 42"
+    ],
+    "abi": [
+        "arm64-v8a",
+        "armeabi-v7a"
+    ],
+    "abiX86": [
+        "x86",
+        "x86_64"
+    ],
+    "downloadUrlX86": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/OpenStarCloud-0.4.34-android-x86.apk?sign=REDACTED&v=0.4.34-9281263f",
+    "sizeX86": 98094306,
+    "sha256X86": "9281263f515d08dd808cd4cc1fb2f3579faa4eb2150ec541c73ad2e68e1668fa"
 }

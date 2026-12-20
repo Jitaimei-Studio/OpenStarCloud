@@ -1,4 +1,4 @@
-﻿; OpenStarCloud Legacy installer.
+; OpenStarCloud Legacy installer.
 ; Inno Setup 5.6.1 (last version supporting Windows 2000 / XP / Server 2003).
 ; Per-user install (no admin/UAC), single package with a Chinese/English choice.
 
@@ -39,6 +39,8 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
+CloseApplications=yes
+RestartApplications=no
 OutputDir={#OutputDir}
 OutputBaseFilename=OpenStarCloud-Legacy-{#MyAppVersion}
 SetupIconFile=..\src\app.ico
@@ -82,7 +84,7 @@ en.RebootHint=This install updated Windows Installer / .NET Framework 2.0. Pleas
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
-Source: "{#StageDir}\OpenStarCloudLegacy.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\OpenStarCloudLegacy.exe"; DestDir: "{app}"; Flags: ignoreversion restartreplace
 Source: "{#StageDir}\backend\openlist.exe"; DestDir: "{app}\backend"; Flags: ignoreversion
 Source: "{#StageDir}\backend\legacy\config.json"; DestDir: "{app}\backend\legacy"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "{#StageDir}\backend\legacy\*"; DestDir: "{app}\backend\legacy"; Excludes: "config.json,*.bak*,*.pyc,__pycache__,runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -91,10 +93,6 @@ Source: "{#StageDir}\web\*"; DestDir: "{app}\web"; Flags: ignoreversion recurses
 Source: "{#StageDir}\deps\netfx\*"; DestDir: "{win}\Temp\netfx20"; Flags: ignoreversion recursesubdirs createallsubdirs deleteafterinstall; Check: NeedDotNet
 Source: "{#StageDir}\deps\WindowsInstaller-KB893803-v2-x86.exe"; DestDir: "{win}\Temp\netfx20"; Flags: ignoreversion deleteafterinstall; Check: NeedDotNet
 
-[Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall
@@ -111,6 +109,7 @@ const
 var
   TraceText: String;
   NetFxJustInstalled: Boolean;
+  OldInstallDir: String;
 
 function NeedDotNet: Boolean;
 begin
@@ -316,7 +315,14 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  KillRc: Integer;
 begin
+  { 不创建也不删除快捷方式（沿用用户原有的）；只结束旧进程，保证 exe 能被覆盖成新图标。 }
+  if CurStep = ssInstall then
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im OpenStarCloudLegacy.exe', '',
+      SW_HIDE, ewWaitUntilTerminated, KillRc);
+
   if CurStep = ssPostInstall then
   begin
     if NeedDotNet then
@@ -334,6 +340,21 @@ begin
             CustomMessage('DotNetNoMscoree'), mbError, MB_OK);
       end;
     end;
+
+    if not WizardSilent then
+      MsgBox('安装完成：' + ExpandConstant('{app}') + #13#10 +
+        '程序：OpenStarCloudLegacy.exe（0.3.9，Win2000 兼容图标）' + #13#10 +
+        '快捷方式保持原样（本安装器不新建也不删除）。',
+        mbInformation, MB_OK);
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  if OldInstallDir <> '' then
+  begin
+    WizardForm.DirEdit.Text := OldInstallDir;
+    WizardForm.DirBrowseButton.Enabled := False;
   end;
 end;
 
@@ -373,6 +394,14 @@ begin
     MsgBox(CustomMessage('NeedAdminDotNet'), mbError, MB_OK);
     Result := False;
   end;
+
+  { 老版本可能被装在 Application Data / Local Settings\Application Data 下（历史安装包），
+    默认直接升级原来的目录，避免只装了 Program Files 而老 exe 还在原地导致“图标还是旧的”。 }
+  OldInstallDir := '';
+  if FileExists(ExpandConstant('{localappdata}\OpenStarCloud Legacy\OpenStarCloudLegacy.exe')) then
+    OldInstallDir := ExpandConstant('{localappdata}\OpenStarCloud Legacy')
+  else if FileExists(ExpandConstant('{userappdata}\OpenStarCloud Legacy\OpenStarCloudLegacy.exe')) then
+    OldInstallDir := ExpandConstant('{userappdata}\OpenStarCloud Legacy');
 end;
 
 function InitializeUninstall(): Boolean;

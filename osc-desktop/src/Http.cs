@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace OpenStarCloud
@@ -17,6 +19,16 @@ namespace OpenStarCloud
             {
                 // TLS 1.2 for the update endpoint on Win7+ (XP simply throws and is ignored).
                 ServicePointManager.SecurityProtocol = ServicePointManager.SecurityProtocol | (SecurityProtocolType)3072;
+            }
+            catch { }
+            try
+            {
+                // 更新检查容忍证书错误（主机名不匹配、自签、过期、链不完整等），不能让证书校验失败或卡住检查。
+                ServicePointManager.ServerCertificateValidationCallback =
+                    delegate(object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)
+                    {
+                        return true;
+                    };
             }
             catch { }
             try { ServicePointManager.Expect100Continue = false; } catch { }

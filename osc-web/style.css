@@ -12694,3 +12694,117 @@ html.theme-light body { color: #1e293b; background-color: #eef2f8; }
   border-color: #2563eb !important;
   color: #fff !important;
 }
+
+/* ES5 Android 5 fixes (2026-12-19): Chromium 37-40 can leave large parts of
+ * a very tall document unpainted when the main RenderSurface exceeds the
+ * maximum texture size (Chromium issue 433687). Old Android pages the file
+ * list at 20 rows/window instead of a nested scroll area; modern browsers
+ * keep the normal full-page list. */
+.legacy-pager {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 10px 16px 11px;
+  border-top: 1px solid rgba(148, 170, 205, .16);
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.legacy-pager-info {
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  opacity: .68;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.legacy-pager .btn {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 13px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.layout-mobile .legacy-pager {
+  padding-right: 10px;
+  padding-left: 10px;
+}
+.layout-mobile .legacy-pager .btn {
+  padding-right: 10px;
+  padding-left: 10px;
+}
+
+/* Mobile top bar: keep the reference two-row structure. The brand takes the
+ * remaining width instead of forcing the action buttons onto an extra row;
+ * the search form still wraps below as order:3 (body.topbar-search-open). */
+.layout-mobile .topbar-main .brand,
+.layout-tiny .topbar-main .brand,
+.layout-watch .topbar-main .brand {
+  -webkit-flex: 1 1 0;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.layout-mobile .top-actions,
+.layout-tiny .top-actions {
+  -webkit-flex-wrap: nowrap;
+  flex-wrap: nowrap;
+}
+
+.layout-mobile .top-actions .icon-text-btn,
+.layout-tiny .top-actions .icon-text-btn {
+  margin-right: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+.layout-mobile .top-actions .btn,
+.layout-tiny .top-actions .btn {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+.layout-mobile .top-actions .txt,
+.layout-tiny .top-actions .txt,
+.layout-mobile .top-actions .btn,
+.layout-tiny .top-actions .btn {
+  white-space: nowrap;
+}
+
+.layout-watch .top-actions .icon-text-btn {
+  min-width: 40px;
+}
+
+.layout-watch #theme-btn,
+.layout-watch #compat-btn {
+  margin-right: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+.layout-watch .top-actions .btn {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.layout-watch .topbar-main .brand {
+  margin-right: 6px;
+}
+
+.layout-watch .topbar-search-toggle {
+  margin-right: 6px;
+}
+
+/* With the Android soft keyboard open the fixed FAB can overlap the file
+ * list/empty state. The reference layout hides it while search is open. */
+body.topbar-search-open .file-fab {
+  display: none;
+}

@@ -327,7 +327,15 @@ namespace OpenStarCloud.Legacy
             cfg["admin_user"] = "admin";
             cfg["admin_password"] = "admin123";
             cfg["log_file"] = Path.Combine(dataDir, "legacy-server.log");
-            cfg["site_title"] = "OpenStarCloud";
+            cfg["site_title"] = AppInfo.SiteTitle;
+
+            // 公告：仅在缺失或仍是 OpenList 默认文案时写入，保留用户自定义内容。
+            string announcement = Json.GetString(cfg, "announcement", "");
+            if (announcement.Trim().Length == 0
+                || announcement.IndexOf(AppInfo.OpenListDefaultAnnouncement, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                cfg["announcement"] = AppInfo.SiteAnnouncement;
+            }
             File.WriteAllText(cfgPath, Json.Stringify(cfg), new UTF8Encoding(false));
         }
 
@@ -403,7 +411,41 @@ namespace OpenStarCloud.Legacy
                 }
             }
 
-            if (token.Length > 0) ApplyGuestPolicy(baseUrl, token);
+            if (token.Length > 0)
+            {
+                ApplyGuestPolicy(baseUrl, token);
+                ApplyAnnouncement(baseUrl, token);
+            }
+        }
+
+        /// <summary>
+        /// Replaces the stock OpenList announcement with the OpenStarCloud introduction.
+        /// Only runs while the stored value is empty or still the OpenList default, so a
+        /// user-customised announcement is never overwritten (including after restarts).
+        /// </summary>
+        private static void ApplyAnnouncement(string baseUrl, string token)
+        {
+            Dictionary<string, object> settings = Http.Get(baseUrl + "/api/public/settings", null);
+            string current = "";
+            if (settings != null) current = Json.GetString(Json.GetDict(settings, "data"), "announcement", "");
+            if (current.Trim().Length > 0
+                && current.IndexOf(AppInfo.OpenListDefaultAnnouncement, StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                Logger.Info("站点公告已是自定义内容，保持不动。");
+                return;
+            }
+
+            Dictionary<string, object> item = new Dictionary<string, object>();
+            item["key"] = "announcement";
+            item["value"] = AppInfo.SiteAnnouncement;
+            item["type"] = "text";
+            item["group"] = 1;  // model.SITE
+            item["flag"] = 0;   // model.PUBLIC
+            object[] items = new object[] { item };
+
+            Dictionary<string, object> result = Http.Post(baseUrl + "/api/admin/setting/save", items, token);
+            int code = result == null ? -1 : Json.GetInt(result, "code", -1);
+            Logger.Info("站点公告初始化：" + (code == 200 ? "已写入 OpenStarCloud 公告" : "失败（code " + code + "）"));
         }
 
         /// <summary>Guest read-only so the browser UI can list files without logging in.</summary>

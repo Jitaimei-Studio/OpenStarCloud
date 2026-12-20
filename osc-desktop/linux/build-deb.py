@@ -58,12 +58,13 @@ ARCH_PROFILES = {
         "binary_desc": "linux-musl-amd64 static build, v4.2.10",
     },
     "i386": {
+        # 官方不提供 musl/静态 386 构建，这里用本仓库源码交叉编译的静态二进制
+        # （GOOS=linux GOARCH=386 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"），
+        # 无 PT_INTERP、无 GLIBC 符号，因此没有任何 libc 依赖。
         "openlist": os.path.join(
-            VENDOR_DIR, "openlist-linux-386-v4.2.10", "openlist"),
-        # Upstream ships no musl 386 build, so this one is glibc dynamic
-        # (PT_INTERP /lib/ld-linux.so.2, GLIBC_2.34 symbols).
-        "depends": "libc6 (>= 2.34)",
-        "binary_desc": "linux-386 build, v4.2.10",
+            VENDOR_DIR, "openlist-linux-386-static-v4.2.10", "openlist"),
+        "depends": "",
+        "binary_desc": "linux-386 static build (from source), v4.2.10",
     },
 }
 
@@ -214,7 +215,19 @@ def build_one(arch, args):
     version = args.version
     icons = build_icons()
 
+    # Debian 版本 -> 更新用的 versionCode（0.1.13-1 -> 113）
+    base_version = version.split("-", 1)[0]
+    parts = (base_version.split(".") + ["0", "0", "0"])[:3]
+    try:
+        version_code = int(parts[0]) * 10000 + int(parts[1]) * 100 + int(parts[2])
+    except ValueError:
+        raise SystemExit("版本号格式无效（应为 major.minor.patch[-rev]）：%s" % version)
+    if version_code <= 0:
+        raise SystemExit("版本号无效：%s" % version)
+
     launcher_data = read_text(LAUNCHER)
+    launcher_data = launcher_data.replace(b"__OSC_APP_VERSION__", version.encode("utf-8"))
+    launcher_data = launcher_data.replace(b"__OSC_VERSION_CODE__", str(version_code).encode("ascii"))
     desktop_data = read_text(os.path.join(PACKAGING, "openstarcloud.desktop"))
     service_data = read_text(os.path.join(PACKAGING, "openstarcloud.service"))
     readme = read_text(os.path.join(HERE, "README.md"))
@@ -373,7 +386,7 @@ def inspect(deb_path):
 
 def main(argv):
     ap = argparse.ArgumentParser(description="Build OpenStarCloud Desktop .deb")
-    ap.add_argument("--version", default="0.1.12-2")
+    ap.add_argument("--version", default="0.1.13-1")
     ap.add_argument("--arch", default="all", choices=["amd64", "i386", "all"])
     ap.add_argument("--openlist", default=None,
                     help="覆盖默认后端二进制路径（仅单架构时有效）")

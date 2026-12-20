@@ -1,0 +1,22 @@
+{
+  "version": "0.1.13",
+  "versionCode": 113,
+  "notes": [
+    "Linux 版接入更新检查",
+    "示例清单，请替换为真实版本说明和下载地址"
+  ],
+  "arch": {
+    "amd64": {
+      "fileName": "OpenStarCloud-Linux-0.1.13-amd64.tar.gz",
+      "size": 123456789,
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "downloadUrl": "https://example.invalid/OpenStarCloud-Linux-0.1.13-amd64.tar.gz"
+    },
+    "i386": {
+      "fileName": "OpenStarCloud-Linux-0.1.13-i386.tar.gz",
+      "size": 98765432,
+      "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "downloadUrl": "https://example.invalid/OpenStarCloud-Linux-0.1.13-i386.tar.gz"
+    }
+  }
+}

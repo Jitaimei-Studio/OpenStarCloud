@@ -103,7 +103,7 @@ EXITCODE=1
 | `site_title` | `OpenStarCloud` | 站点标题 |
 | `announcement` | `""` | 站点公告（ES5 用 settings.announcement 显示） |
 | `favicon` | `""` | 图标 URL（可留空） |
-| `version` | `v4.2.10-osc-legacy` | `/api/public/settings` 的 version |
+| `version` | `v0.1.0-legacy` | 自研后端的对外版本号，`/api/public/settings` 的 version（只读） |
 | `allow_indexed` | `true` | 允许游客列目录 |
 | `allow_mounted` | `true` | 允许列出挂载点 |
 | `site_header` / `site_footer` | `""` | `/api/site-custom-content` 的页头页脚 |
@@ -156,7 +156,7 @@ EXITCODE=1
 ```json
 {"code":200,"message":"success","data":{
   "title":"OpenStarCloud","site_title":"OpenStarCloud",
-  "announcement":"","favicon":"","version":"v4.2.10-osc-legacy",
+  "announcement":"","favicon":"","version":"v0.1.0-legacy",
   "allow_indexed":true,"allow_mounted":true
 }}
 ```
@@ -365,7 +365,7 @@ py -2.7 tests\accept.py --port 9179
 ```
 target: http://127.0.0.1:9179
 python: 2.7.18
-[ OK ] GET /api/public/settings           http=200 code=200 title='OpenStarCloud' version='v4.2.10-osc-legacy'
+[ OK ] GET /api/public/settings           http=200 code=200 title='OpenStarCloud' version='v0.1.0-legacy'
 [ OK ] POST /api/auth/login (错误密码)        http=200 code=401 message='username or password is incorrect'
 [ OK ] POST /api/auth/login (正确密码)        http=200 code=200 token_len=110
 [ OK ] GET /api/me (游客)                   http=200 code=200 permission=5376 role=0

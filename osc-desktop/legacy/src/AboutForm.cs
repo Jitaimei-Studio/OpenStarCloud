@@ -13,7 +13,7 @@ namespace OpenStarCloud.Legacy
             HeaderTitle.Text = Strings.T("about.title");
 
             Label title = new Label();
-            title.Text = "OpenStarCloud";
+            title.Text = AppInfo.WindowTitle;
             title.AutoSize = true;
             title.Font = Theme.F18B;
             title.ForeColor = Theme.Text;

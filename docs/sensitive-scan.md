@@ -1,6 +1,6 @@
 # 敏感信息扫描与处理
 
-整理日期：2026-12-18
+整理日期：2026-12-18；增量刷新：2026-12-21
 
 以下行号均指**源目录**中的行号。真实口令、令牌和 hostkey 值不在本文件中重复记录。
 
@@ -83,16 +83,17 @@
 
 ## 4. 签名下载链接
 
-共 17 处源命中；13 处进入目标，均已把 `sign=` 后的签名值改为 `REDACTED`，保留其余 URL/路径用于说明：
+共 19 处源命中；15 处进入目标，均已把 `sign=` 后的签名值改为 `REDACTED`，保留其余 URL/路径用于说明：
 
 - `osc-desktop/docs/desktop-windows.md:193`
 - `osc-desktop/docs/release-windows.md:94,96`
 - `osc-desktop/src/UpdateChecker.cs:49`
 - `osc-desktop/legacy/src/UpdateChecker.cs:58`
 - `osc-android/app/src/main/java/com/openstarcloud/app/UpdateChecker.java:69`
-- `osc-update/latest.json:8,9`
+- `osc-update/latest.json:8,29`
 - `osc-update/latest-win.json:6,7,8,9`
 - `osc-update/latest-win-legacy.json:7`
+- `osc-update/latest-linux.json:14,20`
 
 未复制：`olfp-web/dom5.html:288,299`、`olfp-web/dom_home.html:288,299`。
 
@@ -103,18 +104,18 @@
 
 | 类别 | 源命中数 | 处理 |
 | --- | --- | --- |
-| 用户目录（`C:\Users\<本机用户>` 及工作区路径） | 1,408 | 进入目标的 34 个文件共 1,257 处：其中 31 个文件使用 `[workspace]` 占位符，另 3 个改写为 `<workspace>` 或项目相对路径；其余 151 处位于排除的日志、验证输出、临时脚本中 |
-| 源目录绝对路径 | 10 | 进入目标的 6 处替换为 `[source-root]`；其余 4 处在未复制的临时/补丁脚本中 |
+| 用户目录（`C:\Users\<本机用户>` 及工作区路径） | 1,382 | 进入目标的 34 个文件共 1,257 处：其中 31 个文件使用 `[workspace]` 占位符，另 3 个改写为 `<workspace>` 或项目相对路径；其余 125 处位于排除的日志、验证输出、临时脚本中（2026-12-21 新增文件未增加此类路径） |
+| 源目录绝对路径 | 2,277 | 2026-12-21 新增的 20 个 0.1.13–0.1.17 `.wxs`（每份 112 处，共 2,240 处）已替换为 `[source-root]`；`osc-legacy/README` 2 处改为相对路径；`tools/gen_msi_arch.py` 1 处替换；其余在未复制的脚本/文档中或已在前次替换 |
 | 发布目录绝对路径 | 6 | 全部替换为 `[release-root]`（`release-windows.md:23,50`、Android README:21、`docs/android.md:38,960,1282`） |
 | `C:\Python314` 等开发机 Python 路径 | 4 | 仅在未复制的 `olfp-web/README.md` 中 |
 | LibreOffice 本机路径 | 1 | `osc-web/test_server.py:46` 的默认路径改为 `soffice`；`olfp-web/README.md` 中的同类路径未复制 |
 
-34 个已替换文件中，31 个使用 `[workspace]` 占位符，主要是 `osc-desktop/installer/` 下生成的 `.wxs`（每个 59–79 处）、`BootstrapTest.nsi`、
+34 个已替换用户路径的文件中，31 个使用 `[workspace]` 占位符，主要是 `osc-desktop/installer/` 下生成的 `.wxs`（每个 59–79 处）、`BootstrapTest.nsi`、
 `WizardDemo.iss`、`WizardTest.iss`、`docs/desktop-windows.md`、`docs/release-windows.md`、
 `osc-android/docs/android.md`、`osc-android/tools/make_icons.py` 等。替换使用
-`[workspace]` / `[source-root]` / `[release-root]`，不使用尖括号，因此 `.wxs` 仍保持 XML 合法。
+`[workspace]` / `[source-root]` / `[release-root]`，不使用尖括号，因此 `.wxs` 仍保持 XML 合法。2026-12-21 新增的 20 个 `.wxs` 使用 `[source-root]`；新增的 Android `UpdateChecker.java` 与 `latest-linux.json` 签名已脱敏。
 
-另外，源目录 `olfp-web/.git/config` 含机器人提交邮箱，但 `.git/` 未复制；`olfp-web/README.md` 含本机命令与测试账号，
+另外，源目录 `olfp-web/.git/config` 含机器人提交邮箱，但源 `.git/` 未复制；`olfp-web/README.md` 含本机命令与测试账号，
 已整体替换为新 README。
 
 ## 6. 源码中的默认凭据（保留，需项目所有者决定）
@@ -129,7 +130,7 @@
 | legacy 后端默认 `admin / admin` | `osc-legacy/osc_server.py:378` |
 | 文档示例 | `osc-desktop/docs/desktop-windows.md:142`、`osc-android/docs/android.md:231`、`osc-legacy/README.md` 等 |
 
-建议：开开源发布前强制首次登录改密，或至少在 README/安装器中明确要求改密，并评估 Android 的明文密码镜像功能。
+建议：开源发布前强制首次登录改密，或至少在 README/安装器中明确要求改密，并评估 Android 的明文密码镜像功能。
 
 ## 7. 邮箱、QQ、第三方版权
 
@@ -149,19 +150,20 @@
 ## 9. 复制后复扫结果
 
 - 高危值（真实测试/SSH 口令、token_secret、Frp token、SSH hostkey、内网服务器 IP、签名 token、本机用户路径）：**0 命中**。
-- 目标中没有 `config.json`（只有 `osc-legacy/config.example.json`）、没有 `.git/`、没有 `*.exe/*.apk/*.dll/*.msi`、
-  没有 `*.pyc`、`*.db`、`*.log`。
+- 目标工作树中没有 `config.json`（只有 `osc-legacy/config.example.json`）、没有 `*.exe/*.apk/*.dll/*.msi`、
+  没有 `*.pyc`、`*.db`、`*.log`；根目录 `.git/` 是项目所有者初始化的仓库，不计入工作树。
 - 复扫发现的私有 IP 只剩“判断私有地址”的代码和测试夹具（第 3.3 节）；目标中的
   `192.0.2.x` 是文档保留地址（TEST-NET-3），不是内网主机。
 - 复扫发现 `sign=` 仅剩 `sign=REDACTED`，没有真实签名。
 - `[workspace]` / `[source-root]` / `[release-root]` 仍为占位符，构建安装器前需要替换或重新生成。
+- 2026-12-21 新增的 `update-anim.mp4`、`update-anim.gif`、`update-frames.bin` 和 Android 81 帧 `update_anim/*.jpg` 是二进制资源，未做图像内容识别；文本型凭据扫描结果为 0。
 
 ## 10. 复扫命令（维护时使用）
 
 ```powershell
 $root = 'G:\openstarcloud仓库'
 $files = Get-ChildItem -LiteralPath $root -Recurse -File -Force |
-  Where-Object { $_.Extension -in '.py','.js','.json','.md','.cs','.go','.java','.wxs','.iss','.nsi','.bat','.ps1','.service','.conf','.txt' -and $_.Length -lt 2000000 }
+  Where-Object { $_.FullName -notlike '*\.git\*' -and $_.Extension -in '.py','.js','.json','.md','.cs','.go','.java','.wxs','.iss','.nsi','.bat','.ps1','.service','.conf','.txt' -and $_.Length -lt 2000000 }
 $files | Select-String -Encoding UTF8 -Pattern 'admin_password\s*"\s*:\s*"[^"]+"','token_secret\s*"\s*:\s*"[^"]+"',
   'sign=[A-Za-z0-9_\-]{10,}=:0','192\.168\.','C:\\Users\\'
 ```

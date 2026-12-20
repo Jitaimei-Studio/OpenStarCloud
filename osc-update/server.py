@@ -7,6 +7,7 @@
   GET  /api/latest       最新版本 JSON（Android）
   GET  /api/latest-win          Windows 桌面版清单（0.1.x 线）
   GET  /api/latest-win-legacy   Windows 2000/XP legacy 桌面版清单
+  GET  /api/latest-linux        Linux 桌面版清单（可带 ?arch=amd64|i386 返回扁平包信息）
   GET  /api/download     下载最新 APK
   GET  /healthz          健康检查
 """
@@ -31,6 +32,7 @@ MIN_VERSION_CODE = int(os.environ.get("OSC_MIN_VERSION_CODE", "1"))
 _HERE = os.path.dirname(os.path.abspath(__file__))
 WIN_MANIFEST = os.environ.get("OSC_WIN_MANIFEST", os.path.join(_HERE, "latest-win.json"))
 LEGACY_MANIFEST = os.environ.get("OSC_LEGACY_WIN_MANIFEST", os.path.join(_HERE, "latest-win-legacy.json"))
+LINUX_MANIFEST = os.environ.get("OSC_LINUX_MANIFEST", os.path.join(_HERE, "latest-linux.json"))
 WIN_DIR = os.environ.get("OSC_WIN_DIR", os.path.join(_HERE, "win"))
 # 安卓清单的静态覆盖：文件存在就直接用它（下载地址指向 Star 网盘）。
 # 没有这个文件时，退回扫描 apks/ 目录的旧逻辑，行为不变。
@@ -86,6 +88,15 @@ def load_codes():
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def load_linux_manifest():
+    try:
+        with open(LINUX_MANIFEST, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
 
 
 def latest_info():
@@ -183,6 +194,8 @@ PAGE = u"""<!DOCTYPE html>
     <div style="margin-top:12px">%(result)s</div>
   </div>
 
+  %(linux)s
+
   <div class="foot">Jitaimei Studio · OpenStarCloud</div>
 </div>
 </body>
@@ -196,6 +209,44 @@ def human_size(n):
             return ("%.2f %s" % (n, unit)) if unit != "B" else ("%d B" % n)
         n /= 1024.0
     return str(n)
+
+
+def render_linux_card():
+    data = load_linux_manifest()
+    if data is None:
+        return (u'<div class="card"><div class="row">'
+                u'<span class="k">Linux 版本</span>'
+                u'<span class="v">清单未发布</span></div></div>')
+    version = html.escape(str(data.get("version", "")))
+    version_code = html.escape(str(data.get("versionCode", "")))
+    archs = data.get("arch")
+    if not isinstance(archs, dict):
+        archs = {}
+    rows = []
+    links = []
+    for arch in ("amd64", "i386"):
+        item = archs.get(arch)
+        if not isinstance(item, dict):
+            continue
+        name = html.escape(str(item.get("fileName", "")))
+        try:
+            size = human_size(int(item.get("size", 0)))
+        except (TypeError, ValueError):
+            size = html.escape(str(item.get("size", "")))
+        sha = html.escape(str(item.get("sha256", ""))[:12])
+        rows.append(u'<div class="row"><span class="k">%s</span>'
+                    u'<span class="v" style="word-break:break-all;text-align:right">%s · %s · sha %s</span></div>'
+                    % (html.escape(arch), name, size, sha))
+        url = item.get("downloadUrl")
+        if url:
+            links.append(u'<a class="btn" href="%s">下载 Linux %s</a>'
+                         % (html.escape(str(url), quote=True), html.escape(arch)))
+    if not rows:
+        rows.append(u'<div class="row"><span class="k">Linux 安装包</span><span class="v">暂无</span></div>')
+    return (u'<div class="card">'
+            u'<div class="row"><span class="k">Linux 最新版本</span><span class="v">%s</span></div>'
+            u'<div class="row"><span class="k">versionCode</span><span class="v">%s</span></div>'
+            u'%s%s</div>') % (version, version_code, u"".join(rows), u"".join(links))
 
 
 def render_page(current):
@@ -232,6 +283,7 @@ def render_page(current):
         "notes": notes_html,
         "input": html.escape(current or ""),
         "result": result,
+        "linux": render_linux_card(),
     }
     return (200, body)
 
@@ -252,27 +304,57 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _send_manifest(self, manifest_path, label):
-        """输出 Windows 桌面清单。客户端同时接受 {code,data} 信封和裸对象，
-        这里原样吐出文件内容，避免再做一次无意义的包装。"""
+    def _read_manifest(self, manifest_path, label):
         try:
             with open(manifest_path, "r", encoding="utf-8") as fh:
                 text = fh.read()
         except OSError:
             self._send(404, json.dumps({"code": 404, "message": "%s manifest not published" % label},
                                        ensure_ascii=False))
-            return
+            return None
         try:
             parsed = json.loads(text)
         except ValueError:
             self._send(500, json.dumps({"code": 500, "message": "%s manifest is not valid json" % label},
                                        ensure_ascii=False))
-            return
+            return None
         if not isinstance(parsed, dict):
             self._send(500, json.dumps({"code": 500, "message": "%s manifest is not an object" % label},
                                        ensure_ascii=False))
+            return None
+        return text, parsed
+
+    def _send_manifest(self, manifest_path, label):
+        """输出桌面版清单。客户端同时接受 {code,data} 信封和裸对象，
+        这里原样吐出文件内容，避免再做一次无意义的包装。"""
+        data = self._read_manifest(manifest_path, label)
+        if data is None:
             return
-        self._send(200, text)
+        self._send(200, data[0])
+
+    def _send_linux_arch(self, arch):
+        """返回 Linux 指定架构的扁平包信息。"""
+        data = self._read_manifest(LINUX_MANIFEST, "linux")
+        if data is None:
+            return
+        manifest = data[1]
+        archs = manifest.get("arch")
+        entry = archs.get(arch) if isinstance(archs, dict) else None
+        if not isinstance(entry, dict):
+            self._send(404, json.dumps({"code": 404, "message": "linux arch not published"},
+                                       ensure_ascii=False))
+            return
+        payload = {
+            "version": manifest.get("version"),
+            "versionCode": manifest.get("versionCode"),
+            "fileName": entry.get("fileName"),
+            "size": entry.get("size"),
+            "sha256": entry.get("sha256"),
+            "downloadUrl": entry.get("downloadUrl"),
+            "notes": manifest.get("notes") or [],
+        }
+        self._send(200, json.dumps({"code": 200, "message": "success", "data": payload},
+                                   ensure_ascii=False))
 
     def _send_file(self, directory, pattern):
         """按通配符挑目录里最新的文件整包下发（Windows legacy 安装器用）。"""
@@ -322,6 +404,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/latest-win-legacy":
             self._send_manifest(LEGACY_MANIFEST, "windows-legacy")
+            return
+        if path == "/api/latest-linux":
+            qs = parse_qs(parsed.query)
+            arch = (qs.get("arch") or [""])[0]
+            if arch:
+                if arch not in ("amd64", "i386"):
+                    self._send(400, json.dumps({"code": 400, "message": "unknown arch"},
+                                               ensure_ascii=False))
+                    return
+                self._send_linux_arch(arch)
+                return
+            self._send_manifest(LINUX_MANIFEST, "linux")
+            return
+        if path == "/latest-linux.json":
+            self._send_manifest(LINUX_MANIFEST, "linux")
             return
         if path in ("/latest-win.json", "/latest-win-legacy.json"):
             self._send_manifest(LEGACY_MANIFEST if "legacy" in path else WIN_MANIFEST,

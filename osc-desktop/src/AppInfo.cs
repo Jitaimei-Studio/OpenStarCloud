@@ -7,8 +7,8 @@ namespace OpenStarCloud
     {
         public const string ProductName = "OpenStarCloud";
         public const string ProductTitle = "OpenStarCloud 桌面版";
-        public const string Version = "0.1.12";
-        public const int VersionCode = 112;
+        public const string Version = "0.1.17";
+        public const int VersionCode = 117;
         public const string AdminUser = "admin";
         public const string AdminPassword = "123";
         public const string AdminPasswordLegacy = "admin123";

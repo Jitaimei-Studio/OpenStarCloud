@@ -4,7 +4,7 @@ OpenStarCloud 的纯静态前端：无构建步骤、无框架、无外部 CDN�
 `compat/` 是 ES3 兼容版。ES5 版的目标环境是 Chromium 37 / Android 5 WebView；
 更老内核的说明见 `docs/ie9-support.md`。
 
-- ES5 入口：`index.html`（`app.js` 中 `APP_VERSION = '1.1.34'`）
+- ES5 入口：`index.html`（`app.js` 中 `APP_VERSION = '1.1.35'`）
 - ES3 入口：`compat/entry.html`（`compat/compat.js` 中 `OSC_VERSION = '1.1.36'`）
 - 上游对标：`OpenListTeam/OpenList-Frontend`（官方前端为 SolidJS）。本目录是手写的
   ES5/ES3 实现，不是上游源码的直接拷贝。

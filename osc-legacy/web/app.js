@@ -7,7 +7,7 @@
  */
 
 var PROJECT_NAME = 'OpenStarCloud';
-var APP_VERSION = '1.1.34';
+var APP_VERSION = '1.1.35';
 var APP_BUILD_TIME = '2026-12-05';
 /* 认证失效统一回调：主 IIFE 内注入真正的处理函数 */
 var OSC_AUTH_FAILURE_HANDLER = null;
@@ -17,6 +17,7 @@ var LOW_MEMORY = (function () {
   var mem = Number(navigator.deviceMemory || 0);
   return (mem > 0 && mem <= 2) || /Android\s+[56](\.|;|\s)/i.test(ua);
 })();
+var LEGACY_PAGE_SIZE = 20;
 
 function detectCapabilities() {
   var caps = {
@@ -140,6 +141,26 @@ function markdownSafeUrl(raw) {
     }
   }
   return url;
+}
+
+function isAuthFailureResult(result) {
+  var text;
+  if (!result || result.ok) {
+    return false;
+  }
+  if (Number(result.code) === 401) {
+    return true;
+  }
+  text = String(result.message || '').toLowerCase();
+  return text.indexOf('token is invalidated') !== -1 ||
+    text.indexOf('token is expired') !== -1 ||
+    text.indexOf('token not active yet') !== -1 ||
+    text.indexOf('unauthorized') !== -1 ||
+    text.indexOf('not authorized') !== -1 ||
+    text.indexOf('password has been changed') !== -1 ||
+    text.indexOf('login please') !== -1 ||
+    text.indexOf('登录已过期') !== -1 ||
+    text.indexOf('未授权') !== -1;
 }
 
 function renderMarkdownInline(raw) {
@@ -862,13 +883,18 @@ function requestJson(method, url, payload, token, onDone) {
 
   function finish(result) {
     var isLogin;
+    var isLogout;
     if (finished) {
       return;
     }
     finished = true;
     isLogin = typeof url === 'string' && url.indexOf('/api/auth/login') !== -1;
-    if (result && result.code === 401 && !isLogin) {
+    isLogout = typeof url === 'string' && url.indexOf('/api/auth/logout') !== -1;
+    if (result && !isLogin && !isLogout && isAuthFailureResult(result)) {
+      result.ok = false;
+      result.code = 401;
       result.message = '登录已过期，请重新登录。';
+      result.authExpired = true;
       if (typeof window.OSC_AUTH_FAILURE_HANDLER === 'function') {
         try {
           window.OSC_AUTH_FAILURE_HANDLER();
@@ -934,6 +960,11 @@ function requestJson(method, url, payload, token, onDone) {
 
     if (!parsed || typeof parsed !== 'object') {
       finish({ ok: false, code: xhr.status, data: null, message: '服务器返回了无法解析的数据（HTTP ' + xhr.status + '）。' });
+      return;
+    }
+
+    if (xhr.status === 401) {
+      finish({ ok: false, code: 401, data: parsed.data || null, message: parsed.message ? String(parsed.message) : '请求失败（HTTP 401）。' });
       return;
     }
 
@@ -1326,6 +1357,7 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
 
   var state = {
     token: '',
+    authExpiredShown: false,
     user: null,
     siteTitle: PROJECT_NAME,
     settings: {},
@@ -1345,6 +1377,9 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
     sortBy: 'name',
     sortDesc: false,
     filter: '',
+    legacyPage: 1,
+    legacyPageCount: 1,
+    legacyRenderedPage: 1,
     selected: {},
     selectMode: false,
     search: null,
@@ -1594,15 +1629,23 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
   }
 
   function showAuthPrompt(message) {
-    setText(byId('error-text'), message || '发生未知错误。');
+    setText(byId('error-text'), message || '请登录后继续。');
     addClass(byId('error-box'), 'show');
     removeClass(byId('error-action'), 'is-hidden');
   }
 
   function handleSessionExpired() {
-    forgetToken();
-    updateAuthUI();
+    if (state.token || state.user) {
+      forgetToken();
+      updateAuthUI();
+    }
     showAuthPrompt('登录已过期，请重新登录。');
+    if (!state.authExpiredShown) {
+      state.authExpiredShown = true;
+      if (!hasClass(byId('login-modal'), 'show')) {
+        openLogin(true);
+      }
+    }
   }
 
   /* requestJson 在任一接口返回 401 时调用这里：清 token、回游客态、提示重新登录 */
@@ -2769,6 +2812,9 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       try {
         searchKeyword = decodeURIComponent(searchKeyword);
       } catch (searchDecodeError) { /* 忽略 */ }
+      if (legacyPagingEnabled()) {
+        state.legacyPage = 1;
+      }
       state.route = { type: 'search', keyword: searchKeyword };
       showView('search');
       renderSearchPage(searchKeyword, false);
@@ -2781,6 +2827,10 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
     if (path !== state.path || !state.loaded) {
       loadList(path, false);
     } else {
+      if (legacyPagingEnabled() && state.legacyRenderedPage !== state.legacyPage) {
+        renderCurrentList();
+        scrollToFilePanelTop();
+      }
       applyDocumentTitle();
     }
   }
@@ -2957,7 +3007,7 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       state.user = null;
       updateAuthUI();
       if (callback) {
-        callback(null);
+        callback(null, null);
       }
       return;
     }
@@ -2974,15 +3024,17 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
         navigateFiles('/', true);
       }
       if (callback) {
-        callback(state.user);
+        callback(state.user, result);
       }
     });
   }
 
-  function openLogin() {
+  function openLogin(keepError) {
     var modal = byId('login-modal');
     var wasOpen = hasClass(modal, 'show');
-    hideError();
+    if (!keepError) {
+      hideError();
+    }
     addClass(modal, 'show');
     if (!wasOpen) lockPageScroll();
     modal.setAttribute('aria-hidden', 'false');
@@ -3061,6 +3113,7 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       }
 
       persistToken(token, byId('login-remember') ? byId('login-remember').checked : true);
+      state.authExpiredShown = false;
       hideError();
       closeLogin();
       loadMe(function () {
@@ -3074,6 +3127,7 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       /* 忽略登出错误 */
     });
     forgetToken();
+    state.authExpiredShown = false;
     updateAuthUI();
     closeLogin();
     hideError();
@@ -3553,6 +3607,7 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
     var lines;
     var wrap;
     clear(list);
+    updateLegacyPager(false, 1, 1, 0);
     removeClass(list, 'file-grid');
     addClass(byId('list-head'), 'is-hidden');
     if (window.__OSC_CSS_LEGACY__) {
@@ -3870,6 +3925,124 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       return result;
     });
     return items;
+  }
+
+  function legacyPagingEnabled() {
+    return hasClass(document.documentElement, 'android-legacy');
+  }
+
+  function ensureLegacyPager() {
+    var pager = byId('legacy-pager');
+    var list = byId('file-list');
+    var prevButton;
+    var pageInfo;
+    var nextButton;
+    if (pager) {
+      return pager;
+    }
+    if (!list || !list.parentNode) {
+      return null;
+    }
+    pager = el('div', 'legacy-pager is-hidden');
+    pager.id = 'legacy-pager';
+    pager.setAttribute('role', 'navigation');
+    pager.setAttribute('aria-label', '文件列表分页');
+
+    prevButton = el('button', 'btn btn-ghost legacy-pager-prev', '上一页');
+    prevButton.id = 'legacy-pager-prev';
+    prevButton.type = 'button';
+    pageInfo = el('span', 'legacy-pager-info', '');
+    pageInfo.id = 'legacy-pager-info';
+    pageInfo.setAttribute('aria-live', 'polite');
+    nextButton = el('button', 'btn btn-ghost legacy-pager-next', '下一页');
+    nextButton.id = 'legacy-pager-next';
+    nextButton.type = 'button';
+
+    on(prevButton, 'click', function () {
+      legacyGoToPage(state.legacyPage - 1);
+    });
+    on(nextButton, 'click', function () {
+      legacyGoToPage(state.legacyPage + 1);
+    });
+
+    pager.appendChild(prevButton);
+    pager.appendChild(pageInfo);
+    pager.appendChild(nextButton);
+    list.parentNode.insertBefore(pager, list.nextSibling);
+    return pager;
+  }
+
+  function updateLegacyPager(enabled, page, pageCount, totalItems) {
+    var pager;
+    var prevButton;
+    var nextButton;
+    var pageInfo;
+    state.legacyPageCount = pageCount > 0 ? pageCount : 1;
+    if (!enabled) {
+      pager = byId('legacy-pager');
+      if (pager) {
+        addClass(pager, 'is-hidden');
+      }
+      return;
+    }
+    if (pageCount <= 1 || totalItems <= 0) {
+      pager = byId('legacy-pager');
+      if (pager) {
+        addClass(pager, 'is-hidden');
+      }
+      return;
+    }
+    pager = ensureLegacyPager();
+    if (!pager) {
+      return;
+    }
+    prevButton = byId('legacy-pager-prev');
+    nextButton = byId('legacy-pager-next');
+    pageInfo = byId('legacy-pager-info');
+    removeClass(pager, 'is-hidden');
+    setText(pageInfo, '第 ' + page + ' / ' + pageCount + ' 页 · 共 ' + totalItems + ' 项');
+    if (prevButton) {
+      prevButton.disabled = page <= 1;
+      prevButton.setAttribute('aria-disabled', page <= 1 ? 'true' : 'false');
+    }
+    if (nextButton) {
+      nextButton.disabled = page >= pageCount;
+      nextButton.setAttribute('aria-disabled', page >= pageCount ? 'true' : 'false');
+    }
+  }
+
+  function scrollToFilePanelTop() {
+    var panel = document.querySelector('.browser-panel') || byId('file-list');
+    var targetTop;
+    if (!panel) {
+      return;
+    }
+    targetTop = panel.getBoundingClientRect().top +
+      (window.pageYOffset || document.documentElement.scrollTop || 0) - 8;
+    if (targetTop < 0) {
+      targetTop = 0;
+    }
+    window.scrollTo(0, targetTop);
+  }
+
+  function legacyGoToPage(page) {
+    var pageCount = state.legacyPageCount || 1;
+    if (!legacyPagingEnabled()) {
+      return;
+    }
+    page = Number(page);
+    if (!page || page < 1) {
+      page = 1;
+    }
+    if (page > pageCount) {
+      page = pageCount;
+    }
+    if (page === state.legacyPage) {
+      return;
+    }
+    state.legacyPage = page;
+    renderCurrentList();
+    scrollToFilePanelTop();
   }
 
   function downloadUrlFor(item) {
@@ -4215,13 +4388,35 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
     var i;
     var fragment = document.createDocumentFragment();
     var grid = state.view === 'grid';
+    var legacyPaging = legacyPagingEnabled();
+    var pageSize = LEGACY_PAGE_SIZE;
+    var pageCount = 1;
+    var page = 1;
+    var startIndex = 0;
+    var pageItems = items;
     var countText;
+
+    if (legacyPaging) {
+      pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+      if (!state.legacyPage || state.legacyPage < 1) {
+        state.legacyPage = 1;
+      }
+      if (state.legacyPage > pageCount) {
+        state.legacyPage = pageCount;
+      }
+      page = state.legacyPage;
+      startIndex = (page - 1) * pageSize;
+      pageItems = items.slice(startIndex, startIndex + pageSize);
+    }
+    state.legacyPageCount = pageCount;
+    state.legacyRenderedPage = page;
 
     clear(list);
     removeClass(list, 'file-grid');
     addClass(byId('list-head'), 'is-hidden');
 
     if (!items.length) {
+      updateLegacyPager(legacyPaging, 1, 1, 0);
       if (state.search) {
         renderEmpty('🔍', '没有搜索结果', '换一个关键词，或返回当前目录继续浏览。');
       } else {
@@ -4236,16 +4431,17 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
 
     if (grid) {
       addClass(list, 'file-grid');
-      for (i = 0; i < items.length; i++) {
-        fragment.appendChild(createGridCard(items[i]));
+      for (i = 0; i < pageItems.length; i++) {
+        fragment.appendChild(createGridCard(pageItems[i]));
       }
     } else {
       removeClass(byId('list-head'), 'is-hidden');
-      for (i = 0; i < items.length; i++) {
-        fragment.appendChild(createListRow(items[i]));
+      for (i = 0; i < pageItems.length; i++) {
+        fragment.appendChild(createListRow(pageItems[i]));
       }
     }
     list.appendChild(fragment);
+    updateLegacyPager(legacyPaging, page, pageCount, items.length);
     countText = state.search ? (state.search.total + ' 项结果') : ('共 ' + state.entries.length + ' 项');
     setText(byId('item-count'), countText);
     renderHeader();
@@ -4372,6 +4568,7 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       return;
     }
     clear(list);
+    updateLegacyPager(false, 1, 1, 0);
     removeClass(list, 'file-grid');
     addClass(byId('list-head'), 'is-hidden');
     for (i = 0; i < state.entries.length; i++) {
@@ -4741,8 +4938,9 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
     }
   }
 
-  function loadList(path, refresh) {
+  function loadList(path, refresh, guestRetry) {
     var normalized = normalizePath(path);
+    var sentToken = state.token;
     var seq;
 
     state.path = normalized;
@@ -4753,6 +4951,9 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
     state.selected = {};
     state.search = null;
     state.filter = '';
+    state.legacyPage = 1;
+    state.legacyPageCount = 1;
+    state.legacyRenderedPage = 1;
     state.readme = '';
     state.header = '';
     byId('filter-input').value = '';
@@ -4770,7 +4971,7 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       page: 1,
       per_page: 0,
       refresh: refresh === true
-    }, state.token, function (result) {
+    }, sentToken, function (result) {
       var data;
       var content;
       if (seq !== state.listSeq) {
@@ -4778,6 +4979,13 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       }
       state.loading = false;
       if (!result.ok) {
+        if (result.code === 401 && sentToken && guestRetry !== true) {
+          if (state.token) {
+            handleSessionExpired();
+          }
+          loadList(normalized, false, true);
+          return;
+        }
         if (refresh === true && result.code === 403 && /Refresh without permission/i.test(result.message)) {
           loadList(normalized, false);
           return;
@@ -4797,7 +5005,9 @@ var ANN_CLOSED_KEY = 'openstarcloud_announcement_closed';
       buildWriteActions();
       state.total = Number(data.total || state.entries.length);
       state.loaded = true;
-      hideError();
+      if (guestRetry !== true) {
+        hideError();
+      }
       try {
         renderCurrentList();
       } catch (renderError) {
@@ -8355,6 +8565,9 @@ var previewBindings = [];
             results: (result.data && result.data.content) || [],
             total: (result.data && result.data.total) || 0
           };
+          if (legacyPagingEnabled()) {
+            state.legacyPage = 1;
+          }
           showSearchBanner('搜索“' + state.search.keywords + '” · ' + state.search.total + ' 项结果');
           closeModal();
           renderCurrentList();
@@ -9140,7 +9353,7 @@ var previewBindings = [];
   function openShareDialog(presetPaths) {
     if (!hasPermission(16384)) {
       if (!state.user) {
-        showAuthPrompt();
+        showAuthPrompt('请先登录后再创建分享。');
       } else {
         toast('当前账号没有创建分享权限', true);
       }
@@ -9447,6 +9660,9 @@ var previewBindings = [];
     on(byId('search-btn'), 'click', openSearch);
     on(byId('search-clear'), 'click', function () {
       state.search = null;
+      if (legacyPagingEnabled()) {
+        state.legacyPage = 1;
+      }
       hideSearchBanner();
       renderCurrentList();
     });
@@ -9491,6 +9707,9 @@ var previewBindings = [];
     });
     on(byId('filter-input'), 'keyup', function () {
       state.filter = byId('filter-input').value;
+      if (legacyPagingEnabled()) {
+        state.legacyPage = 1;
+      }
       renderCurrentList();
     });
     on(byId('view-toggle'), 'click', function () {
@@ -9595,6 +9814,15 @@ var previewBindings = [];
       0;
   }
 
+  function isOldAndroidBrowser() {
+    var ua = navigator.userAgent || '';
+    var chromeMatch = /Chrome\/(\d+)/.exec(ua);
+    var androidMatch = /Android\s+([\d.]+)/.exec(ua);
+    var chromeMajor = chromeMatch ? Number(chromeMatch[1]) : 0;
+    var androidMajor = androidMatch ? parseInt(androidMatch[1], 10) : 0;
+    return androidMajor > 0 && (chromeMajor === 0 || chromeMajor < 41);
+  }
+
   function isLegacyUI() {
     var ua = navigator.userAgent || '';
     var chromeMatch = /Chrome\/(\d+)/.exec(ua);
@@ -9659,6 +9887,7 @@ var previewBindings = [];
   function fitWatchTopbarLabel(button, fullText, shortText) {
     var txt;
     var maxWidth;
+    var safeStyle;
     var size;
     var guard = 0;
     if (!button) {
@@ -9673,6 +9902,12 @@ var previewBindings = [];
     button.setAttribute('aria-label', fullText);
     txt.style.fontSize = '';
     maxWidth = button.clientWidth - 20;
+    safeStyle = window.getComputedStyle ? window.getComputedStyle(button) : null;
+    if (safeStyle) {
+      maxWidth = button.clientWidth -
+        (parseFloat(safeStyle.paddingLeft) || 0) -
+        (parseFloat(safeStyle.paddingRight) || 0);
+    }
     size = hasClass(document.documentElement, 'layout-tiny') ? 11 : 12;
     while (size > 10 && txt.scrollWidth > maxWidth && guard < 8) {
       size = size - 1;
@@ -9829,6 +10064,9 @@ var previewBindings = [];
       addClass(document.documentElement, 'no-flex');
     }
     applyCapabilities();
+    if (isOldAndroidBrowser()) {
+      addClass(document.documentElement, 'android-legacy');
+    }
     initTheme();
     setToolbarIcon('refresh-icon', 'refresh');
     setToolbarIcon('tiny-refresh-icon', 'refresh');
@@ -9875,10 +10113,12 @@ var previewBindings = [];
     }
     on(window, 'hashchange', route);
     if (state.token) {
-      loadMe(function () {
-        if (!state.user && state.route.type === 'admin') {
+      loadMe(function (user, result) {
+        if (!user && state.route.type === 'admin') {
           navigateFiles('/', true);
-          showAuthPrompt();
+          if (!(result && (result.code === 401 || result.code === 403))) {
+            showAuthPrompt('请登录后继续。');
+          }
           return;
         }
         if (state.route.type === 'admin') {

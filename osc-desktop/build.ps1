@@ -26,6 +26,7 @@ $args = @(
     ('/resource:' + (Join-Path $build 'web.oscpack') + ',OpenStarCloud.Resources.web.oscpack'),
     ('/resource:' + (Join-Path $src 'app.ico') + ',OpenStarCloud.Resources.app.ico'),
     ('/resource:' + (Join-Path $src 'brand.png') + ',OpenStarCloud.Resources.brand.png'),
+    ('/resource:' + (Join-Path $src 'update-anim.mp4') + ',OpenStarCloud.Resources.update-anim.mp4'),
     ('/r:' + (Join-Path $fw 'WPF\PresentationFramework.dll')),
     ('/r:' + (Join-Path $fw 'WPF\PresentationCore.dll')),
     ('/r:' + (Join-Path $fw 'WPF\WindowsBase.dll')),

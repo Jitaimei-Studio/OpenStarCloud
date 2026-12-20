@@ -1,11 +1,11 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+﻿<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
 <meta http-equiv="pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OpenStarCloud 登录 v1.1.32</title>
+<title>OpenStarCloud 登录 v1.1.36</title>
 <script type="text/javascript">var OSC_NOAUTO = 1; var OSC_MODE = 'compat';</script>
 <style type="text/css">
 html,body { margin:0; padding:0; }
@@ -138,7 +138,7 @@ h2 { font-size:15px; margin:0 0 6px 0; color:#33475b; }
         <tr>
           <td class="lbl">驱动 *</td>
           <td>
-            <select id="sfDriver" style="width:320px" onchange="return onDriverChange();"></select>
+            <select id="sfDriver" style="width:320px" onfocus="return ensureDrivers();" onclick="return ensureFields();" onchange="return onDriverChange();"></select>
             <div class="hint" id="sfDriverHint">选择驱动后自动加载配置字段</div>
           </td>
         </tr>
@@ -186,7 +186,7 @@ h2 { font-size:15px; margin:0 0 6px 0; color:#33475b; }
         </tr>
         <tr>
           <td colspan="2" class="secrow">
-            <input type="button" value="新建存储" onclick="return adminStorageCreate();">
+            <input type="button" value="新建存储" onclick="return storageSubmit();">
             <span class="hint" id="sfBusy"></span>
           </td>
         </tr>
@@ -212,8 +212,8 @@ h2 { font-size:15px; margin:0 0 6px 0; color:#33475b; }
   </div>
 </div>
 
-<script type="text/javascript" src="compat.js?v=1.1.34"></script>
-<script type="text/javascript" src="driver-i18n.js?v=1.1.34"></script>
+<script type="text/javascript" src="compat.js?v=1.1.36"></script>
+<script type="text/javascript" src="driver-i18n.js?v=1.1.36"></script>
 <script type="text/javascript">
 
 var adminMe = null;
@@ -528,9 +528,21 @@ function clearRows(tbody) {
   if (!tbody) {
     return;
   }
-  while (tbody.rows && tbody.rows.length > 0) {
-    tbody.deleteRow(tbody.rows.length - 1);
+  while (tbody.rows.length > 0) {
+    tbody.deleteRow(-1);
   }
+}
+
+function fieldErrText(e) {
+  return (e && (e.message || e.description)) ? String(e.message || e.description) : '未知错误';
+}
+
+/* IE5 下 new Option() 不可靠，统一 createElement('OPTION') + options.add */
+function makeOption(text, value) {
+  var o = document.createElement('OPTION');
+  o.text = String(text);
+  o.value = String(value);
+  return o;
 }
 
 function qDecode(v) {
@@ -640,12 +652,12 @@ function adminShowLogin(msg) {
   byId('loginBox').style.display = '';
   byId('panel').style.display = 'none';
   setText('who', isEn() ? 'Not signed in' : '未登录');
-  setText('adminBadge', isEn() ? 'Sign in · v1.1.32' : '登录 · v1.1.32');
+  setText('adminBadge', isEn() ? 'Sign in · v1.1.36' : '登录 · v1.1.36');
   if (msg) {
     showBox('loginMsg', 'bad');
     setText('loginMsg', msg);
   }
-  document.title = isEn() ? 'Sign in v1.1.32' : '登录 v1.1.32';
+  document.title = isEn() ? 'Sign in v1.1.36' : '登录 v1.1.36';
   translateDom();
 }
 
@@ -679,8 +691,8 @@ function adminShowPanel(me, tab) {
   adminMe = me;
   setText('who', (me && me.username ? String(me.username) : 'admin') +
     (isEn() ? ' · Admin' : ' · 管理员'));
-  setText('adminBadge', isEn() ? 'Admin · v1.1.32' : '管理 · v1.1.32');
-  document.title = isEn() ? 'Admin v1.1.32' : '管理 v1.1.32';
+  setText('adminBadge', isEn() ? 'Admin · v1.1.36' : '管理 · v1.1.36');
+  document.title = isEn() ? 'Admin v1.1.36' : '管理 v1.1.36';
   adminTab(tab);
   translateDom();
 }
@@ -1431,21 +1443,22 @@ function addFieldRow(tbody, f, kind, index, cfg) {
     control = document.createElement('select');
     control.id = meta.id;
     control.style.width = '320px';
+    /* IE5 对未插入文档的 select 追加 option 会抛异常，先挂到单元格 */
+    tdC.appendChild(control);
     opts = String(f.options).split(',');
     allowEmpty = !meta.required;
     if (allowEmpty) {
-      opt = new Option(isEn() ? '(empty)' : '（空）', '');
-      control.options[control.options.length] = opt;
+      opt = makeOption(isEn() ? '(empty)' : '（空）', '');
+      control.options.add(opt);
     }
     for (i = 0; i < opts.length; i++) {
       if (String(opts[i]) === '') {
         continue;
       }
-      opt = new Option(optionLabel(meta.name, opts[i]), String(opts[i]));
-      control.options[control.options.length] = opt;
+      opt = makeOption(optionLabel(meta.name, opts[i]), String(opts[i]));
+      control.options.add(opt);
     }
     control.value = def;
-    tdC.appendChild(control);
   } else if (meta.type === 'number') {
     control = document.createElement('input');
     control.type = 'text';
@@ -1499,47 +1512,127 @@ function fieldValue(meta) {
   return OSC.trimText(String(meta.el.value));
 }
 
-function adminDrivers() {
-  if (driversLoaded) {
-    return;
+var driversLoading = false;
+var driverKeys = [];
+
+function showDriverError(text) {
+  driversLoading = false;
+  setText('sfDriverHint', text);
+  storageErr(text);
+}
+
+function ensureDrivers() {
+  if (driversLoaded || driversLoading) {
+    return false;
   }
-  OSC.api('GET', '/api/admin/driver/list', null, function (r) {
-    var sel;
-    var keys = [];
-    var k;
-    var i;
-    var opt;
-    if (!r.ok) {
-      storageErr('读取驱动列表失败: ' + OSC.errText(r));
-      return;
-    }
-    driverList = r.data || {};
-    for (k in driverList) {
-      if (!driverList[k] || typeof driverList[k] !== 'object') {
-        continue;
-      }
-      keys[keys.length] = String(k);
-    }
-    keys.sort();
-    sel = byId('sfDriver');
+  adminDrivers();
+  return false;
+}
+
+var fieldsLoaded = false;
+
+function ensureFields() {
+  if (!driversLoaded || fieldsLoaded) {
+    return false;
+  }
+  fieldsLoaded = true;
+  try {
+    onDriverChange();
+  } catch (e) {
+    storageErr('字段加载失败: ' + fieldErrText(e));
+  }
+  return false;
+}
+
+function renderDriverOptions(start) {
+  var sel = byId('sfDriver');
+  var i;
+  var end;
+  try {
     if (!sel) {
       return;
     }
-    while (sel.options.length > 0) {
+    if (start === 0 && sel.options.length === 1 && sel.value === '') {
       sel.remove(0);
     }
-    for (i = 0; i < keys.length; i++) {
-      opt = new Option(driverLabel(keys[i]), keys[i]);
-      sel.options[sel.options.length] = opt;
+    end = start + 20;
+    if (end > driverKeys.length) {
+      end = driverKeys.length;
     }
-    if (driverList['Local']) {
-      sel.value = 'Local';
-    } else if (keys.length > 0) {
-      sel.value = keys[0];
+    for (i = start; i < end; i++) {
+      sel.options.add(makeOption(driverLabel(driverKeys[i]), driverKeys[i]));
+    }
+    if (end < driverKeys.length) {
+      setText('sfDriverHint', '正在加载驱动… (' + String(end) + '/' + String(driverKeys.length) + ')');
+      window.setTimeout(function () { renderDriverOptions(end); }, 0);
+      return;
     }
     driversLoaded = true;
-    onDriverChange();
-  });
+    driversLoading = false;
+    var oldChange = sel.onchange;
+    sel.onchange = null;
+    sel.value = driverList['Local'] ? 'Local' : (driverKeys.length > 0 ? driverKeys[0] : '');
+    sel.onchange = oldChange;
+    setText('sfDriverHint', '已加载 ' + String(driverKeys.length) + ' 个驱动，点击下拉或选择驱动加载字段');
+    /* 断开嵌套同步 XHR：下一 tick 再铺字段，避免 IE5 在回调栈里再发请求 */
+  } catch (e) {
+    showDriverError('驱动列表渲染失败: ' + fieldErrText(e));
+  }
+}
+
+function adminDrivers() {
+  var sel;
+  if (driversLoaded || driversLoading) {
+    return;
+  }
+  driversLoading = true;
+  try {
+    sel = byId('sfDriver');
+    if (sel) {
+      while (sel.options.length > 0) {
+        sel.remove(0);
+      }
+      sel.options.add(makeOption('正在加载驱动…', ''));
+      sel.selectedIndex = 0;
+    }
+    setText('sfDriverHint', '正在加载驱动…');
+    OSC.api('GET', '/api/admin/driver/list', null, function (r) {
+      var k;
+      var keys = [];
+      try {
+        if (!r.ok) {
+          showDriverError('读取驱动列表失败: ' + OSC.errText(r));
+          return;
+        }
+        driverList = r.data || {};
+        for (k in driverList) {
+          if (driverList[k] && typeof driverList[k] === 'object') {
+            keys[keys.length] = String(k);
+          }
+        }
+        keys.sort();
+        driverKeys = keys;
+        if (driverKeys.length === 0) {
+          showDriverError('驱动列表为空');
+          return;
+        }
+        renderDriverOptions(0);
+      } catch (e1) {
+        showDriverError('驱动列表解析失败: ' + fieldErrText(e1));
+      }
+    });
+  } catch (e2) {
+    showDriverError('驱动列表加载失败: ' + fieldErrText(e2));
+  }
+}
+
+function storageSubmit() {
+  if (!driversLoaded) {
+    storageErr('驱动列表加载中，请稍候再点「新建存储」。');
+    ensureDrivers();
+    return false;
+  }
+  return adminStorageCreate();
 }
 
 function onDriverChange() {
@@ -1580,11 +1673,17 @@ function onDriverChange() {
       showBox('storageAlert', '');
       setText('storageAlert', String(cfg.alert));
     }
+    var failedA = [];
+    var failedC = [];
     for (i = 0; i < additional.length; i++) {
       if (!additional[i] || !additional[i].name) {
         continue;
       }
-      addFieldRow(byId('driverBody'), additional[i], 'a', i, cfg);
+      try {
+        addFieldRow(byId('driverBody'), additional[i], 'a', i, cfg);
+      } catch (fe1) {
+        failedA[failedA.length] = String(additional[i].name) + ' (' + fieldErrText(fe1) + ')';
+      }
     }
     if (additional.length === 0) {
       setText('sfFieldsLoading', '该驱动没有额外字段');
@@ -1596,8 +1695,14 @@ function onDriverChange() {
       if (common[i].name === 'mount_path' || common[i].name === 'remark') {
         continue;
       }
-      addFieldRow(byId('commonBody'), common[i], 'c', i, cfg);
+      try {
+        addFieldRow(byId('commonBody'), common[i], 'c', i, cfg);
+      } catch (fe2) {
+        failedC[failedC.length] = String(common[i].name) + ' (' + fieldErrText(fe2) + ')';
+      }
     }
+    appendFieldFail(byId('driverBody'), failedA);
+    appendFieldFail(byId('commonBody'), failedC);
     if (isEn()) {
       setText('sfDriverHint', driverLabel(driver) + ' · ' + String(additional.length) +
         ' driver fields + ' + String(sfFields.length - additional.length) + ' common fields');
@@ -1608,9 +1713,24 @@ function onDriverChange() {
         ' 个驱动字段 + ' + String(sfFields.length - additional.length) + ' 个通用字段');
       setText('sfFieldsLoading', '驱动 ' + String(additional.length) + ' 个 + 通用 ' + String(sfFields.length - additional.length) + ' 个');
     }
-    translateDom();
+    /* 不在存储表单里再跑全页 translateDom：IE5 会遍历上百个 option/字段节点直接崩 */
   });
   return false;
+}
+
+/* 单行失败提示：某个字段渲染抛异常时不让整段中断 */
+function appendFieldFail(tbody, names) {
+  var tr;
+  var td;
+  if (!tbody || !names || names.length === 0) {
+    return;
+  }
+  tr = document.createElement('tr');
+  td = document.createElement('td');
+  td.className = 'hint';
+  td.appendChild(document.createTextNode('以下字段未渲染: ' + names.join(', ')));
+  tr.appendChild(td);
+  tbody.appendChild(tr);
 }
 
 /* ---------------- 存储列表 ---------------- */
@@ -1620,44 +1740,47 @@ function adminStorage() {
   clearRows(body);
   showBox('storageMsg', '');
   setText('storageMsg', '读取存储列表中…');
-  OSC.api('GET', '/api/admin/storage/list', null, function (r) {
-    var list;
-    var i;
-    var s;
-    var tr;
-    var td;
-    if (!r.ok) {
-      showBox('storageMsg', 'bad');
-      setText('storageMsg', '读取失败: ' + OSC.errText(r));
-      return;
-    }
-    list = (r.data && r.data.content) ? r.data.content : [];
-    storageCache = list;
-    for (i = 0; i < list.length; i++) {
-      s = list[i];
-      if (!s || typeof s !== 'object') {
-        continue;
+  try {
+    OSC.api('GET', '/api/admin/storage/list', null, function (r) {
+      var list;
+      var i;
+      var s;
+      var tr;
+      var td;
+      if (!r.ok) {
+        showBox('storageMsg', 'bad');
+        setText('storageMsg', '读取失败: ' + OSC.errText(r));
+        return;
       }
-      tr = body.insertRow ? body.insertRow(-1) : document.createElement('tr');
-      if (!body.insertRow) {
-        body.appendChild(tr);
+      list = (r.data && r.data.content) ? r.data.content : [];
+      storageCache = list;
+      for (i = 0; i < list.length; i++) {
+        s = list[i];
+        if (!s || typeof s !== 'object') {
+          continue;
+        }
+        tr = body.insertRow ? body.insertRow(-1) : document.createElement('tr');
+        if (!body.insertRow) {
+          body.appendChild(tr);
+        }
+        addTd(tr, s.id, '');
+        addTd(tr, s.mount_path, '');
+        addTd(tr, driverLabel(s.driver), '');
+        addTd(tr, s.disabled ? '已禁用' : '启用中', '');
+        addTd(tr, s.remark, '');
+        td = el('td');
+        td.appendChild(actLink(s.disabled ? '启用' : '禁用', s,
+          s.disabled ? adminStorageEnableClick : adminStorageDisableClick));
+        td.appendChild(actLink('删除', s, adminStorageDelClick));
+        tr.appendChild(td);
       }
-      addTd(tr, s.id, '');
-      addTd(tr, s.mount_path, '');
-      addTd(tr, driverLabel(s.driver), '');
-      addTd(tr, s.disabled ? '已禁用' : '启用中', '');
-      addTd(tr, s.remark, '');
-      td = el('td');
-      td.appendChild(actLink(s.disabled ? '启用' : '禁用', s,
-        s.disabled ? adminStorageEnableClick : adminStorageDisableClick));
-      td.appendChild(actLink('删除', s, adminStorageDelClick));
-      tr.appendChild(td);
-    }
-    showBox('storageMsg', '');
-    setText('storageMsg', '共 ' + list.length + ' 个存储。启用/禁用只影响该挂载点。');
-    adminDrivers();
-    translateDom();
-  });
+      showBox('storageMsg', '');
+      setText('storageMsg', '共 ' + list.length + ' 个存储。启用/禁用只影响该挂载点。');
+    });
+  } catch (e) {
+    showBox('storageMsg', 'bad');
+    setText('storageMsg', '存储列表渲染失败: ' + fieldErrText(e));
+  }
 }
 
 function adminStorageToggle(s, enable) {
@@ -1961,3 +2084,15 @@ if (typeof translateDom === 'function') { translateDom(); }
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+

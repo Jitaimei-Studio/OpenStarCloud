@@ -1,32 +1,30 @@
 {
-    "version":  "0.1.11",
-    "versionCode":  111,
-    "size":  98304000,
-    "sha256":  "5ea6692fd5a726172beecd26922c352bc7b437a6debab7ade45fa22011013e23",
-    "downloadUrl":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.11-x64.msi?sign=REDACTED&v=0.1.11-5ea6692f",
-    "downloadUrlEn":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.11-x64-en.msi?sign=REDACTED&v=0.1.11-e2f07f84",
-    "downloadUrlX86":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.11-x86.msi?sign=REDACTED&v=0.1.11-4146025c",
-    "downloadUrlX86En":  "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.11-x86-en.msi?sign=REDACTED&v=0.1.11-d9be18ea",
-    "sizeX64En":  98304000,
-    "sha256X64En":  "e2f07f844961d80ea7cab20ce31b7a0e9d7e52afe085229f73a5486bbf7faeca",
-    "sizeX86":  96796672,
-    "sha256X86":  "4146025c3cffee5fb53b4ddcfc05a7d06d7ef64821131d13b0335616f0a20efc",
-    "sizeX86En":  96796672,
-    "sha256X86En":  "d9be18ea3e3172b444f643be4bafe5dbb7c518f12be899e2ada5b8d9ca0cedeb",
-    "notes":  {
-                  "zh":  [
-                             "同步 olfp_front：ES5 1.1.34 / ES3 1.1.34（compat 29，含 driver-i18n.js、labels.js；vendor/highlight 已打包）",
-                             "关于页显示四个版本：桌面程序（含 versionCode）、OpenList 后端、ES5 前端、ES3 兼容前端；版本号打包期自动提取并写入常量，提取失败构建失败",
-                             "修复浅色模式：按钮/正文/日志/更新/关于对比度；主按钮蓝底白字，灰底深色字，禁用浅灰字+透明度",
-                             "外观主题：跟随系统/浅色/深色，切换立即重绘；系统主题偏好缺失（Win7/8/8.1 或键不存在）默认深色，手动选择优先",
-                             "新增 32 位安装包（x86 仅 386，x64 仅 amd64，均安装到 backend/bin/openlist.exe）；启动器按系统语言/架构选 MSI"
-                         ],
-                  "en":  [
-                             "Updated olfp_front: ES5 1.1.34 / ES3 1.1.34 (29 compat files incl. driver-i18n.js, labels.js; vendor/highlight bundled)",
-                             "About shows four versions: desktop (incl. versionCode), OpenList backend, ES5 frontend and ES3 compat frontend; versions are extracted at pack time into generated constants and missing versions fail the build",
-                             "Light mode fixed: readable buttons, body text, logs, update dialog and About; primary blue/white, gray buttons dark text, disabled muted text + opacity",
-                             "Appearance: Follow system / Light / Dark, repaint immediately; when the system preference is missing (Win7/8/8.1 or no key) fall back to dark; manual choice wins",
-                             "32-bit installer added (x86 uses 386 only; x64 uses amd64 only; both to backend/bin/openlist.exe); launcher selects MSI by language/architecture"
-                         ]
-              }
+    "version": "0.1.17",
+    "versionCode": 117,
+    "size": 99655680,
+    "sha256": "310825fe403f5a595496c84014790501fac609a032776cac359bce35429627ae",
+    "downloadUrl": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.17-x64.msi?sign=REDACTED&v=0.1.17-310825fe",
+    "downloadUrlEn": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.17-x64-en.msi?sign=REDACTED&v=0.1.17-23801e17",
+    "downloadUrlX86": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.17-x86.msi?sign=REDACTED&v=0.1.17-f0d19556",
+    "downloadUrlX86En": "https://star.jitaimei.top/p/%E6%8A%95%E7%A8%BF%E5%88%B0%E6%98%9F%E8%BE%B0%E7%BD%91%E7%9B%984.0/OpenStarCloud%E6%B5%8B%E8%AF%95/desktop/OpenStarCloud-0.1.17-x86-en.msi?sign=REDACTED&v=0.1.17-68a7446a",
+    "sizeX64En": 99655680,
+    "sha256X64En": "23801e178921007c8a17f4881befa3ad8852c6d18f6d068b8edecbf9436d90ae",
+    "sizeX86": 98148352,
+    "sha256X86": "f0d1955623abacd825f898d3f095c74b856d9de99144cb2272ba9a6d6cb866e7",
+    "sizeX86En": 98148352,
+    "sha256X86En": "68a7446a6bd6ee5466e7127b5722a23ddf3315a0645fd54618fac567064e86b1",
+    "notes": {
+        "zh": [
+            "检查更新合为单窗口：检查中播放静音动画，播完定格最后一帧；完成后同窗口显示结果（发现新版本/已完成检查/失败）",
+            "已是最新时显示已完成检查与更新说明，下载按钮置灰",
+            "忽略 TLS 证书错误，更新检查可正常走 HTTPS API",
+            "Web 前端更新至 ES5 1.1.35"
+        ],
+        "en": [
+            "Check-for-updates is now one window: muted animation while checking (freezes on last frame), then the result in the same window (update found / up to date / failed)",
+            "Up to date shows check-complete with release notes and disabled download buttons",
+            "TLS certificate errors ignored so the HTTPS update API works",
+            "Web frontend updated to ES5 1.1.35"
+        ]
+    }
 }

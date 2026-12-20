@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<!-- OSC_COMPAT_GUARD -->
+<script>
+(function () {
+  try {
+    var p = location.pathname || '';
+    if (p.indexOf('/compat/') === 0) {
+      var rel = p.substring('/compat/'.length) || 'compat.html';
+      if (rel === 'index.html') rel = 'compat.html';
+      location.replace('/assets/compat/' + rel + '?v=0.1.12');
+    }
+  } catch (e) {
+  }
+})();</script>
+<base href="/assets/">
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -35,7 +49,8 @@
 })();
 </script>
 <script>
-var COMPAT_ENTRY = window.OSC_COMPAT_ENTRY || '/compat/entry.html';
+window.OSC_COMPAT_ENTRY = '/compat/index.html';
+var COMPAT_ENTRY = window.OSC_COMPAT_ENTRY || '/compat/index.html';
 window.COMPAT_ENTRY = COMPAT_ENTRY;
 window.__OSC_ERRORS__ = [];
 window.onerror = function (message, source, line, column, error) {
@@ -289,7 +304,7 @@ window.onerror = function (message, source, line, column, error) {
 <link id="favicon" rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/favicon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="style.css?v=1.1.34">
+<link rel="stylesheet" href="style.css?v=1.1.35">
 </head>
 <body class="dark">
 <div class="app">
@@ -495,7 +510,7 @@ window.onerror = function (message, source, line, column, error) {
       <span class="footer-dot">·</span>
       <span>纯 ES5 / 无构建 / 无外部依赖</span>
       <span class="footer-dot">·</span>
-      <a class="footer-link" id="compat-link" href="/compat/entry.html">切换兼容模式</a>
+      <a class="footer-link" id="compat-link" href="/compat/index.html">切换兼容模式</a>
       <div class="footer-credit">© 2026 <a href="https://jitaimei.top" target="_blank" rel="noopener">Jitaimei Studio</a> · OpenStarCloud</div>
     </footer>
   </main>
@@ -620,9 +635,9 @@ window.onerror = function (message, source, line, column, error) {
 <script src="vendor/highlight/languages/rust.min.js"></script>
 <script src="vendor/highlight/languages/java.min.js"></script>
 <script src="vendor/highlight/languages/markdown.min.js"></script>
-<script src="app.js?v=1.1.34"></script>
-<script src="labels.js?v=1.1.34"></script>
-<script src="admin.js?v=1.1.34"></script>
+<script src="app.js?v=1.1.35"></script>
+<script src="labels.js?v=1.1.35"></script>
+<script src="admin.js?v=1.1.35"></script>
 <script>
 (function () {
   var token = '';

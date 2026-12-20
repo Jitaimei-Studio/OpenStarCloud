@@ -397,7 +397,25 @@ namespace OpenStarCloud
             Add("正在下载 ", "Downloading ");
             Add("下载完成，SHA256 校验通过。", "Download complete; SHA256 verified.");
             Add("已保存：", "Saved to: ");
-            Add("安装包 ", "Installer ");
+            Add("检查更新", "Check for updates");
+            Add("发现新版本", "New version available");
+            Add("已完成检查", "Check complete");
+            Add("检查失败", "Check failed");
+            Add("请稍后再试", "Please try again later");
+            Add("包大小", "Size");
+            Add("更新源", "Source");
+            Add("更新说明", "Release notes");
+            Add("暂无更新说明。", "No release notes.");
+            Add("稍后", "Later");
+            Add("下载", "Download");
+            Add("下载并安装", "Download & install");
+            Add("正在检查更新…", "Checking for updates…");
+            Add("正在下载…", "Downloading…");
+            Add("已下载到：", "Downloaded to: ");
+            Add("正在安装更新…", "Installing update…");
+            Add("下载失败：", "Download failed: ");
+            Add("启动安装程序失败：", "Failed to launch the installer: ");
+
             Add(" · SHA256 校验 · 来源 ", " · SHA256 verified · Source ");
             Add("下载已取消。", "Download canceled.");
             Add("下载失败：", "Download failed: ");
@@ -420,7 +438,8 @@ namespace OpenStarCloud
             Add("大小未知", "Unknown size");
             Add("正在启动安装程序，应用即将退出…", "Starting installer; the app will exit…");
             Add("正在启动安装程序…", "Starting installer…");
-            Add("安装包 ", "Installer ");
+
+
             Add("当前 ", "Current ");
             Add("  →  最新 ", "  →  Latest ");
             Add("更新包下载已取消", "Download canceled.");

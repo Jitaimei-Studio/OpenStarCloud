@@ -130,34 +130,44 @@ public final class UpdateChecker {
         public List<String> notesEn = new ArrayList<String>();
 
         void selectAbiForDevice() throws IOException {
+            String[] supported = Build.SUPPORTED_ABIS;
             boolean armDevice = false;
             boolean x86Device = false;
-            for (String a : Build.SUPPORTED_ABIS) {
-                if (a == null) continue;
-                if (a.startsWith("arm64") || a.startsWith("armeabi")) armDevice = true;
-                if (a.equals("x86") || a.equals("x86_64")) x86Device = true;
+            if (supported != null) {
+                for (String a : supported) {
+                    if (a == null) continue;
+                    if (a.startsWith("arm64") || a.startsWith("armeabi")) armDevice = true;
+                    if (a.equals("x86") || a.equals("x86_64")) x86Device = true;
+                }
             }
-            if (abis.isEmpty() && abisX86.isEmpty()) {
-                // 兼容旧清单：默认 ARM 包
-                selectedGroup = armDevice ? "arm" : (x86Device ? "x86" : "arm");
-            } else if (armDevice && matches(abis, Build.SUPPORTED_ABIS)) {
-                selectedGroup = "arm";
-            } else if (x86Device && matches(abisX86, Build.SUPPORTED_ABIS)) {
+
+            boolean armUrlOk = downloadUrl != null && downloadUrl.length() > 0;
+            boolean x86UrlOk = downloadUrlX86 != null && downloadUrlX86.length() > 0;
+            boolean armShaOk = sha256 != null && sha256.length() == 64;
+            boolean x86ShaOk = sha256X86 != null && sha256X86.length() == 64;
+
+            // 0.4.26 的 x86 版曾把带 ARM 翻译的 x86 设备误判成 ARM（旧代码先判 arm 后判 x86）。
+            // 现在只要设备声明了 x86/x86_64 且 x86 包 ABI 匹配，就优先选 x86 包；
+            // 只有纯 ARM 设备，或清单没有可用 x86 包时才走 ARM。
+            boolean x86Match = x86Device && matches(abisX86, supported);
+            boolean armMatch = armDevice && matches(abis, supported);
+
+            if (x86Match && x86UrlOk) {
+                if (!x86ShaOk) {
+                    throw new IOException("更新清单不完整（x86 包缺少 sha256）");
+                }
                 selectedGroup = "x86";
+                downloadUrl = downloadUrlX86;
+                size = sizeX86;
+                sha256 = sha256X86;
+            } else if (armMatch && armUrlOk) {
+                if (!armShaOk) {
+                    throw new IOException("更新清单不完整（ARM 包缺少 sha256）");
+                }
+                selectedGroup = "arm";
             } else {
                 throw new IOException("当前架构暂无安装包（本机 ABI="
-                        + java.util.Arrays.toString(Build.SUPPORTED_ABIS) + "）");
-            }
-            if ("x86".equals(selectedGroup)) {
-                if (downloadUrlX86 == null || downloadUrlX86.length() == 0) {
-                    if (downloadUrl == null || downloadUrl.length() == 0) {
-                        throw new IOException("当前架构暂无安装包（缺少 downloadUrlX86）");
-                    }
-                } else {
-                    downloadUrl = downloadUrlX86;
-                    size = sizeX86 > 0 ? sizeX86 : size;
-                    sha256 = (sha256X86 == null || sha256X86.length() == 0) ? sha256 : sha256X86;
-                }
+                        + java.util.Arrays.toString(supported) + "）");
             }
             if (downloadUrl == null || downloadUrl.length() == 0) {
                 throw new IOException("更新清单缺少下载地址");
@@ -189,6 +199,52 @@ public final class UpdateChecker {
         public boolean isNewerThanInstalled() {
             return versionCode > BuildConfig.VERSION_CODE;
         }
+    }
+
+    /** 动画检查窗口结果回调：error 非空表示失败；在主线程调用。 */
+    public interface CheckListener {
+        void onCheckFinished(Info info, String error);
+    }
+
+    /** 手动检查（动画窗口用）：完成/失败后回调主线程，不弹旧 AlertDialog。 */
+    public static void checkManualForDialog(final Activity act, final CheckListener listener) {
+        if (act == null) {
+            return;
+        }
+        hostActivity = new WeakReference<Activity>(act);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final Info info;
+                try {
+                    info = fetch();
+                } catch (final Exception e) {
+                    final String msg = friendlyError(e);
+                    saveUpdateError(act, msg);
+                    UI.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (listener != null) {
+                                listener.onCheckFinished(null, msg);
+                            }
+                        }
+                    });
+                    return;
+                }
+                prefs(act).edit().putLong(K_LAST_CHECK, System.currentTimeMillis()).apply();
+                if (info.isNewerThanInstalled()) {
+                    markPrompt(act);
+                }
+                UI.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) {
+                            listener.onCheckFinished(info, null);
+                        }
+                    }
+                });
+            }
+        }, "osc-update-check").start();
     }
 
     // ---------------- 网络 ----------------
@@ -265,7 +321,7 @@ public final class UpdateChecker {
         }
         try {
             Info star = fetchFrom(API_URL_STAR, "star");
-            if (star != null && (primary == null || star.versionCode >= primary.versionCode)) {
+            if (star != null && (primary == null || star.versionCode > primary.versionCode)) {
                 lastProtocol = "Star 静态清单";
                 return star;
             }
@@ -448,8 +504,10 @@ public final class UpdateChecker {
             return;
         }
         hostActivity = new WeakReference<Activity>(act);
-        I18n.makeToast(act, I18n.tr(act, "正在检查更新…"), Toast.LENGTH_SHORT).show();
-        checkAsync(act, true, onDone);
+        if (!UpdateCheckDialog.show(act, onDone)) {
+            I18n.makeToast(act, I18n.tr(act, "正在检查更新…"), Toast.LENGTH_SHORT).show();
+            checkAsync(act, true, onDone);
+        }
     }
 
     private static void checkAsync(final Activity act, final boolean manual, final Runnable onDone) {
@@ -582,17 +640,60 @@ public final class UpdateChecker {
         }
         String path = sp.getString(K_PENDING_FILE, "");
         if (path.length() > 0) {
-            File f = new File(path);
+            final File f = new File(path);
             if (!f.exists()) {
                 sp.edit().putString(K_PENDING_FILE, "").apply();
                 return;
             }
             if (canInstall(act)) {
-                install(act, f);
+                verifyPendingInstall(act, f, sp.getString(K_PENDING_SHA, ""));
             } else if (System.currentTimeMillis() - lastPermissionPromptAt > 1500L) {
                 showInstallPermissionDialog(act, false);
             }
         }
+    }
+
+    private static volatile boolean pendingVerifyRunning = false;
+
+    /** 兜底安装前重新校验 sha256，避免残留或被替换的安装包直接拉起安装器。 */
+    private static void verifyPendingInstall(final Activity act, final File apk, final String expectSha) {
+        if (pendingVerifyRunning) {
+            return;
+        }
+        pendingVerifyRunning = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                try {
+                    ok = expectSha != null && expectSha.length() == 64
+                            && expectSha.equalsIgnoreCase(sha256(apk));
+                } catch (Throwable ignored) {
+                }
+                final boolean verified = ok;
+                UI.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        pendingVerifyRunning = false;
+                        if (!isAlive(act)) {
+                            return;
+                        }
+                        if (!verified) {
+                            try { apk.delete(); } catch (Throwable ignored) {}
+                            prefs(act).edit().putString(K_PENDING_FILE, "")
+                                    .putString(K_PENDING_SHA, "").apply();
+                            I18n.makeToast(act, "安装包校验失败（sha256 不一致），已删除", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        if (canInstall(act)) {
+                            install(act, apk);
+                        } else if (System.currentTimeMillis() - lastPermissionPromptAt > 1500L) {
+                            showInstallPermissionDialog(act, false);
+                        }
+                    }
+                });
+            }
+        }, "osc-update-verify").start();
     }
 
     /** 兼容旧调用。 */
@@ -625,6 +726,14 @@ public final class UpdateChecker {
             throw new IOException("无法创建下载目录");
         }
         return dir;
+    }
+
+    /** 动画结果窗口点击“下载并安装”时调用：沿用现有权限与下载/安装流程。 */
+    public static void startDownloadFromDialog(final Activity act, final Info info) {
+        if (act == null || info == null) {
+            return;
+        }
+        startDownload(act, info);
     }
 
     /** 下载前先要安装权限；未授权时记住待下载信息。 */
@@ -1118,8 +1227,15 @@ public final class UpdateChecker {
             return;
         }
         try {
-            Uri uri = FileProvider.getUriForFile(act,
-                    BuildConfig.APPLICATION_ID + ".fileprovider", apk);
+            Uri uri;
+            if (Build.VERSION.SDK_INT >= 24) {
+                uri = FileProvider.getUriForFile(act,
+                        BuildConfig.APPLICATION_ID + ".fileprovider", apk);
+            } else {
+                // Android 7.0 之前系统安装器不支持 content://，只认 file://
+                try { apk.setReadable(true, false); } catch (Throwable ignored) {}
+                uri = Uri.fromFile(apk);
+            }
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(uri, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -1159,8 +1275,16 @@ public final class UpdateChecker {
     private static void openApkFolder(Activity act, File apk) {
         File dir = apk.getParentFile();
         try {
-            Uri uri = FileProvider.getUriForFile(act,
-                    BuildConfig.APPLICATION_ID + ".fileprovider", dir);
+            Uri uri;
+            if (Build.VERSION.SDK_INT >= 24) {
+                uri = FileProvider.getUriForFile(act,
+                        BuildConfig.APPLICATION_ID + ".fileprovider", dir);
+            } else {
+                if (dir != null) {
+                    try { dir.setReadable(true, false); } catch (Throwable ignored) {}
+                }
+                uri = Uri.fromFile(dir);
+            }
             Intent i = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "resource/folder")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);

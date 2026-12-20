@@ -115,6 +115,8 @@ namespace OpenStarCloud
         private UpdateInfo _latestUpdate;
         private bool _checkingUpdate;
         private bool _updateTestRunning;
+        private UpdateProgressWindow _updateProgress;
+        private int _updateCheckId;
 
         private bool _exiting;
         private bool _webLoaded;
@@ -1779,6 +1781,11 @@ namespace OpenStarCloud
             }
 
             ApplyPersistedUpdateState();
+            if (!string.IsNullOrEmpty(TestMode.UpdateProgressShot))
+            {
+                RunUpdateProgressShot();
+                return;
+            }
             if (!string.IsNullOrEmpty(TestMode.UpdateShot) || !string.IsNullOrEmpty(TestMode.UpdateDownloadShot)
                 || TestMode.UpdateCheckOnly)
             {
@@ -2417,17 +2424,123 @@ namespace OpenStarCloud
         {
             if (_checkingUpdate) return;
             _checkingUpdate = true;
+            int checkId = ++_updateCheckId;
             if (_btnCheckUpdate != null) _btnCheckUpdate.IsEnabled = false;
             if (_lblUpdateStatus != null) _lblUpdateStatus.Text = UpdateStatusText("正在检查更新…", null);
+
+            // 手动检查：立刻弹出同一个窗口播动画（静音；播完而检查未完时定格最后一帧）；
+            // 结果到达后就在这个窗口里切换成结果界面，不再弹第二个窗口。
+            UpdateProgressWindow progress = manual ? ShowUpdateProgress() : null;
+
             UpdateChecker.CheckAsync(delegate(UpdateInfo info)
             {
                 Dispatcher.BeginInvoke(new Action(delegate
                 {
+                    if (checkId != _updateCheckId) return; // 已超时/被新一次检查取代
                     _checkingUpdate = false;
+                    _updateCheckId++;
                     if (_btnCheckUpdate != null) _btnCheckUpdate.IsEnabled = true;
+                    if (manual && progress != null)
+                    {
+                        _updateProgress = null;
+                        progress.ShowResult(info);
+                    }
+                    else
+                    {
+                        CloseUpdateProgress();
+                    }
                     OnUpdateChecked(info, manual);
                 }));
             });
+        }
+
+        private UpdateProgressWindow ShowUpdateProgress()
+        {
+            CloseUpdateProgress();
+            try
+            {
+                UpdateProgressWindow progress = new UpdateProgressWindow(this);
+                progress.Timeout += delegate
+                {
+                    _updateProgress = null;
+                    _updateCheckId++;          // 让迟到的检查结果不再弹结果
+                    _checkingUpdate = false;
+                    if (_btnCheckUpdate != null) _btnCheckUpdate.IsEnabled = true;
+                    if (_lblUpdateStatus != null) _lblUpdateStatus.Text = UpdateStatusText("检查更新超时", null);
+                    ShowToast("检查更新超时，请稍后重试。", true);
+                };
+                _updateProgress = progress;
+                progress.Show();
+                return progress;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("更新动画窗口打开失败：" + ex.Message);
+                _updateProgress = null;
+                return null;
+            }
+        }
+
+        private void CloseUpdateProgress()
+        {
+            UpdateProgressWindow progress = _updateProgress;
+            _updateProgress = null;
+            if (progress == null) return;
+            try { progress.Close(); }
+            catch { }
+        }
+
+        /// <summary>Test hook: show the update animation window, capture it, exit.</summary>
+        private void RunUpdateProgressShot()
+        {
+            UpdateProgressWindow progress = new UpdateProgressWindow(this);
+            _updateProgress = progress;
+            progress.Show();
+            DispatcherTimer shot = new DispatcherTimer();
+            int delay = Math.Max(4, TestMode.ShotDelaySeconds);
+            shot.Interval = TimeSpan.FromSeconds(delay);
+            shot.Tick += delegate
+            {
+                shot.Stop();
+                CaptureUpdateProgress(progress, TestMode.UpdateProgressShot);
+                CloseUpdateProgress();
+                if (_shotExit) ExitApp();
+            };
+            shot.Start();
+        }
+
+        private void CaptureUpdateProgress(Window window, string path)
+        {
+            try
+            {
+                double dpiX = 1.0;
+                double dpiY = 1.0;
+                PresentationSource source = PresentationSource.FromVisual(window);
+                if (source != null && source.CompositionTarget != null)
+                {
+                    dpiX = source.CompositionTarget.TransformToDevice.M11;
+                    dpiY = source.CompositionTarget.TransformToDevice.M22;
+                }
+                System.Windows.Point origin = window.PointToScreen(new System.Windows.Point(0, 0));
+                int width = Math.Max(1, (int)Math.Ceiling(window.ActualWidth * dpiX));
+                int height = Math.Max(1, (int)Math.Ceiling(window.ActualHeight * dpiY));
+                using (System.Drawing.Bitmap bmp = new System.Drawing.Bitmap(width, height))
+                {
+                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bmp))
+                    {
+                        g.CopyFromScreen((int)origin.X, (int)origin.Y, 0, 0,
+                            new System.Drawing.Size(width, height));
+                    }
+                    string dir = System.IO.Path.GetDirectoryName(path);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+                }
+                Logger.Info("更新动画窗口截图已保存：" + path);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("更新动画窗口截图失败：" + ex.Message);
+            }
         }
 
         private void OnUpdateChecked(UpdateInfo info, bool manual)
@@ -2449,22 +2562,11 @@ namespace OpenStarCloud
             }
             ShowUpdateDot(info.Ok && info.IsNewer, info.Version);
 
-            if (!info.Ok)
-            {
-                if (manual) ShowToast(info.Message, true);
-                return;
-            }
-            if (!info.IsNewer)
-            {
-                if (manual) ShowToast("当前已是最新版本。", false);
-                return;
-            }
+            // 手动检查的界面由那个窗口自己负责（结果就地展示）；这里只更新状态行/红点。
+            if (manual) return;
 
-            if (manual)
-            {
-                OpenUpdateDialog(info, false, "");
-                return;
-            }
+            if (!info.Ok) return;
+            if (!info.IsNewer) return;
 
             // Startup: silent check, only red dot + at most one toast per 24h.
             if (_updateState.CanPrompt)
@@ -2474,6 +2576,7 @@ namespace OpenStarCloud
                 ShowToast("发现新版本 v" + info.Version + "，可在设置中检查更新。", false);
             }
         }
+
 
         private void ApplyPersistedUpdateState()
         {
@@ -2653,6 +2756,7 @@ namespace OpenStarCloud
         private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             Logger.Info("收到窗口关闭事件（exiting=" + _exiting + "）");
+            CloseUpdateProgress();
             if (_exiting) return;
             e.Cancel = true;
             HideToTray(true);

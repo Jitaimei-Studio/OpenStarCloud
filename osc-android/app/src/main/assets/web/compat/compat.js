@@ -1,4 +1,4 @@
-/* OpenStarCloud - compat.js
+﻿/* OpenStarCloud - compat.js
  *
  * 本文件职责: 游客只读浏览 + 下载
  *   站点名 / 当前路径 / 文件表格 / 目录进入 / 返回上一级 / 文件下载
@@ -25,7 +25,7 @@
  */
 
 /* 统一版本号: 全文件只有这一处写死, 关于区块/标题/缓存参数都读它 */
-var OSC_VERSION = '1.1.34';
+var OSC_VERSION = '1.1.36';
 
 window.OSC = (function () {
 
@@ -1902,7 +1902,9 @@ window.OSC = (function () {
   function sendHeaders(xhr, body, extra) {
     var t = typeof xhr.setRequestHeader;
     var i;
-    if (t !== 'function') {
+    /* IE5 的 ActiveX 方法 typeof 是 "unknown"，但 setRequestHeader 实际可用；
+       不能因为不是 function 就跳过，否则 Authorization 永远发不出去。 */
+    if (t !== 'function' && t !== 'unknown') {
       mark('setRequestHeader 不可用(typeof ' + t + '), 跳过');
       return '已跳过(typeof ' + t + ')';
     }
@@ -2439,10 +2441,34 @@ window.OSC = (function () {
     return mdTrim(t.substring(i + 2));
   }
 
+  function stripTagBlocks(html, tag) {
+    /* IE5.0 的 JScript 不支持非贪婪量词 *?，碰到会直接抛“错误的数组项”，
+       所以这里用 indexOf 手工剥除 <script> / <iframe> 块。 */
+    var s = String(html || '');
+    var low = s.toLowerCase();
+    var open = '<' + tag;
+    var close = '</' + tag;
+    var i = low.indexOf(open);
+    var j;
+    var k;
+    while (i >= 0) {
+      j = low.indexOf(close, i);
+      if (j < 0) {
+        break;
+      }
+      k = low.indexOf('>', j);
+      if (k < 0) {
+        break;
+      }
+      s = s.substring(0, i) + s.substring(k + 1);
+      low = s.toLowerCase();
+      i = low.indexOf(open);
+    }
+    return s;
+  }
+
   function sanitizeLegacyHtml(html) {
-    return String(html || '')
-      .replace(/<script[\s\S]*?<\/script\s*>/gi, '')
-      .replace(/<iframe[\s\S]*?<\/iframe\s*>/gi, '')
+    return stripTagBlocks(stripTagBlocks(String(html || ''), 'script'), 'iframe')
       .replace(/\son[a-z0-9_-]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
       .replace(/javascript:/gi, '');
   }
@@ -3083,7 +3109,19 @@ window.OSC = (function () {
   /* 下载: 隐藏 iframe 承接 Content-Disposition, 页面不跳转 */
   function startDownload(full, sign) {
     var url = buildDownloadUrl(full, sign);
-    var f = byId('oscDlFrame');
+    var f;
+    var w;
+    /* IE5 对隐藏 iframe 的 attachment 不弹“文件下载”，会静默进缓存；
+       低占用/老 IE 改成新窗口打开，才能正常保存到磁盘。 */
+    if (lowMode) {
+      w = window.open(url);
+      if (!w) {
+        location.href = url;
+      }
+      showOp('开始下载: ' + full);
+      return false;
+    }
+    f = byId('oscDlFrame');
     if (!f) {
       f = document.createElement('iframe');
       f.id = 'oscDlFrame';
@@ -3912,7 +3950,7 @@ window.OSC = (function () {
       if (cache) {
         trace('noajax 复用缓存 path=' + p);
         state.dirWrite = (cache.write === true);
-        state.dirBypass = (cache.bypass === true);
+        state.dirBypass = (cache.bypass === false) ? false : true;
         applyList(p, cache.items, cache.total, cache.readme, cache.header, 200);
         return;
       }
@@ -3956,7 +3994,9 @@ window.OSC = (function () {
         d = {};
       }
       state.dirWrite = (d.write === true);
-      state.dirBypass = (d.write_content_bypass === true);
+      /* OpenList 4.2.x 有些版本不返回 write_content_bypass；缺省时按“不否决”处理，
+         只有显式 false 才拦住目录级写入，否则游客在可写目录会全部失去写入口。 */
+      state.dirBypass = (d.write_content_bypass === false) ? false : true;
       items = (isArr(d.content)) ? d.content : [];
       total = (typeof d.total === 'number') ? d.total : items.length;
       rdm = d.readme ? String(d.readme) : '';
@@ -4303,3 +4343,5 @@ window.OSC = (function () {
     byId: byId
   };
 })();
+
+

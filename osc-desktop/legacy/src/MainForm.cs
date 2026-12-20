@@ -203,7 +203,7 @@ namespace OpenStarCloud.Legacy
             header.Controls.Add(logo);
 
             Label title = new Label();
-            title.Text = "OpenStarCloud";
+            title.Text = AppInfo.WindowTitle;
             title.AutoSize = true;
             title.Font = Theme.F12B;
             title.ForeColor = Theme.Text;
@@ -933,7 +933,7 @@ namespace OpenStarCloud.Legacy
             menu.Items.Add(exit);
 
             _tray = new NotifyIcon();
-            _tray.Icon = AppIcon.Get();
+            _tray.Icon = AppIcon.GetSmall();
             _tray.Text = AppInfo.ProductName;
             _tray.ContextMenuStrip = menu;
             _tray.Visible = true;

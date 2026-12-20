@@ -1,17 +1,17 @@
 import os, sys, uuid, html, hashlib
 
-ROOT = r"[workspace]\osc_desktop"
+ROOT = r"[source-root]\osc-desktop"
 ARCH = sys.argv[1].lower()
 LANG = sys.argv[2].lower()
 assert ARCH in ("x64", "x86")
 assert LANG in ("zh", "en")
 PAYLOAD = os.path.join(ROOT, "build", "msi_payload_" + ARCH)
-OUT = os.path.join(ROOT, "installer", "OpenStarCloud-0.1.12-%s-%s.wxs" % (ARCH, LANG))
+VERSION = "0.1.17"
+OUT = os.path.join(ROOT, "installer", "OpenStarCloud-%s-%s-%s.wxs" % (VERSION, ARCH, LANG))
 LICENSE = os.path.join(ROOT, "installer", "License.zh-CN.rtf" if LANG == "zh" else "License.rtf")
 WIN64 = ARCH == "x64"
 PF = "ProgramFiles64Folder" if WIN64 else "ProgramFilesFolder"
 W64 = ' Win64="yes"' if WIN64 else ""
-VERSION = "0.1.12"
 
 NS = uuid.UUID("6f1f0f1e-0e8b-4a3d-9d2e-1a2b3c4d5e6f")
 def gid(key): return "{" + str(uuid.uuid5(NS, ARCH + "/" + key)).upper() + "}"
@@ -91,7 +91,7 @@ gate_message = ("当前系统版本过低（低于 Windows 7 SP1），请改用�
 
 wxs = """<?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="%s" Language="%s" Version="%s"
+  <Product Id="*" Name="%s" Language="%s" Codepage="%s" Version="%s"
            Manufacturer="OpenStarCloud" UpgradeCode="{6C2E4B7A-9A61-4E3B-9A4C-6F2E9D7A1B10}">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="%s" Description="%s" />
     <MajorUpgrade DowngradeErrorMessage="A newer version of OpenStarCloud is already installed." />
@@ -167,7 +167,7 @@ sh.RegDelete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\OpenStarC
     <Condition Message="%s">%s</Condition>
   </Product>
 </Wix>
-""" % (esc(product_name), language, VERSION, ARCH, esc(desc), "yes" if WIN64 else "no",
+""" % (esc(product_name), language, ("936" if LANG == "zh" else "1252"), VERSION, ARCH, esc(desc), "yes" if WIN64 else "no",
        "yes" if WIN64 else "no",
        PF, web_xml, shortcut_xml, root_xml, backend_xml, refs,
        esc(src("app.ico")), esc(LICENSE), fw_cmd_old, fw_cmd_add, fw_cmd_old,

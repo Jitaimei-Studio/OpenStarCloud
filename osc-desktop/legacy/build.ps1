@@ -1,4 +1,4 @@
-﻿# OpenStarCloud Legacy build (C# 2.0 / .NET Framework 2.0 / Inno Setup 5.6.1)
+# OpenStarCloud Legacy build (C# 2.0 / .NET Framework 2.0 / Inno Setup 5.6.1)
 # Usage: legacy\build.cmd
 $ErrorActionPreference = 'Stop'
 
@@ -10,7 +10,7 @@ $deps = Join-Path $legacy 'deps'
 $dist = Join-Path $legacy 'dist'
 $stage = Join-Path $dist 'stage'
 $selftestDir = Join-Path $dist 'selftest'
-$clientVersion = '0.3.0'
+$clientVersion = '0.4.0'
 $exeName = 'OpenStarCloudLegacy.exe'
 $icon = Join-Path $src 'app.ico'
 $brand = Join-Path $src 'brand.png'
@@ -139,6 +139,7 @@ $cscArgs = @(
     ('/win32icon:' + $icon),
     ('/resource:' + $icon + ',OpenStarCloud.Legacy.app.ico'),
     ('/resource:' + $brand + ',OpenStarCloud.Legacy.brand.png'),
+    ('/resource:' + (Join-Path $src 'update-frames.bin') + ',OpenStarCloud.Legacy.update-frames.bin'),
     '/r:System.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll'
 ) + $langArgs + $sources
 

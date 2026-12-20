@@ -1,13 +1,14 @@
 # 验证结果与未完成事项
 
-整理日期：2026-12-18
+整理日期：2026-12-18；增量刷新：2026-12-21
 
 ## 1. 本次已经做过的检查
 
+- **2026-12-21 增量同步**：更新了 Web（`osc-web`、桌面、legacy、`osc-legacy` 为 ES5 1.1.35）、桌面 0.1.17 与 legacy 0.4.0 的 C#/图标/帧动画、Android 0.4.34 的 `UpdateCheckDialog.java`/`UpdateChecker.java`/81 帧 `update_anim` 与合并后的 `assets/web`、`osc-update` 的 `server.py`/`latest-linux*.json`、`osc-legacy` 的 `VERSION`/README/后端，以及 `docs/` 盘点；没有删除文件，修改前已备份。
 - **源目录盘点**：按目录统计大小和文件类型，确认大多数体积来自构建缓存、浏览器 profile、安装包、
   预编译库和运行时；没有整盘复制。
-- **只读源目录**：本次对源目录的工作树只执行了读取/复制操作，没有执行写入、删除、重命名、格式化或覆盖；`olfp-web/.git/index` 的刷新见第 4 节。
-- **目标目录**：没有删除/清空/覆盖已有目录；没有初始化 Git，没有连接项目/部署服务器，没有发布或 push；仅访问 gnu.org 取得 AGPL 许可证文本。
+- **只读源目录**：本次对源目录的工作树只执行了读取/复制操作，没有执行写入、删除、重命名、格式化或覆盖；2026-12-21 增量刷新未在源目录执行 git 命令，2026-12-18 的 `olfp-web/.git/index` 刷新见第 4 节。
+- **目标目录**：没有删除/清空/覆盖已有目录；目标已由项目所有者初始化为 Git 仓库，本次没有提交或推送；没有连接项目/部署服务器，没有发布或 push；仅访问 gnu.org 取得 AGPL 许可证文本。
 - **许可证**：从 `https://www.gnu.org/licenses/agpl-3.0.txt` 下载 AGPL-3.0 全文（34,523 字节）保存为
   顶层 `LICENSE`。
 - **第三方许可**：确认前端 vendor 只有 highlight.js（v11.9.0，BSD-3-Clause）和 PDF.js（v3.24.1，Apache-2.0）。
@@ -15,11 +16,11 @@
 - **格式检查**：
   - `osc-legacy/config.example.json`、`osc-update/*.json` 可以解析为 JSON。
   - `osc-desktop/installer/*.wxs` 在路径占位符替换后仍可解析为 XML。
-  - 目标目录没有 `.git/`、`config.json`、`*.exe`、`*.apk`、`*.dll`、`*.msi`、`*.pyc`、`*.db`、`*.log`
+  - 目标工作树没有 `config.json`、`*.exe`、`*.apk`、`*.dll`、`*.msi`、`*.pyc`、`*.db`、`*.log`；根目录的 `.git/` 属于项目所有者的仓库，不计入工作树统计
     （`osc-android/backend/public/dist/` 是 Go embed 需要的目录）。
 - **敏感信息复扫**：见 `docs/sensitive-scan.md`；目标中已无真实测试/SSH 口令、token_secret、Frp token、
   SSH hostkey、签名 token、内网服务器 IP、本机用户目录路径。
-- **文件统计**：目标约 1,650 个文件、约 36 MB；各组件数量见 `docs/source-inventory.md`。
+- **文件统计（2026-12-21 增量后）**：工作树 1,775 个文件、约 42.9 MB；`.git/` 另约 1,678 个文件 / 5.5 MB（未计入工作树）；各组件数量见 `docs/source-inventory.md`。
 
 ## 2. 没有做/没有验证到的内容
 
@@ -32,10 +33,10 @@
   - 没有在浏览器或 IE/旧 WebView 中打开 `osc-web` 或各端的 Web 资源。
   - 没有构建 Linux `.deb`。
 - **没有做法律审查**；AGPL 与第三方许可的兼容性、安装器许可文本、OpenLFPanNext 的许可需要项目所有者确认。
-- **没有对图片做 OCR/敏感内容识别**；安装器截图、Android 截图可能显示默认口令或内网 IP。
+- **没有对图片/视频做 OCR 或内容识别**；安装器截图、Android 截图、更新动画帧可能显示默认口令、内网 IP 或其他画面信息。
 - **没有检查被排除二进制的内容**（APK、EXE、`.so` 等）；本次只按类型/来源判断是否进入源码仓库。
-- **没有复制 Git 历史**（源 `olfp-web/.git` 被排除），也没有生成提交或 diff。
-- **没有建立源目录哈希基线**；工作树源码没有写入，但源 `olfp-web/.git/index` 被 Git 刷新（见第 4 节）。
+- **没有复制源 Git 历史**（源 `olfp-web/.git` 被排除）；目标 `.git/` 由项目所有者初始化，本次没有生成提交或 diff。
+- **没有建立源目录哈希基线**；工作树源码没有写入，但 2026-12-18 源 `olfp-web/.git/index` 被 Git 刷新（见第 4 节）；2026-12-21 未在源目录执行 git 命令。
 - **没有验证 `[workspace]` / `[source-root]` / `[release-root]` 占位符替换后的安装器是否仍可构建**。
 
 ## 3. 需要项目所有者协助/确认的事项
@@ -55,22 +56,23 @@
    App 私有目录（0600）供界面显示。请确认是否接受该设计。
 7. **签名链接**：源码中的静态兜底清单签名和 `osc-update/latest*.json` 已改为 `REDACTED`，发布前必须重新生成；
    否则更新兜底/静态清单下载会失败。
-8. **生成的安装器文件**：`osc-desktop/installer/*.wxs` 是历史生成文件，含 `[workspace]` 占位符。建议公开仓库
-   只保留生成脚本和当前模板；本次因“只增不删”保留了它们并做了脱敏。`BootstrapTest.nsi` 等测试脚本同理。
+8. **生成的安装器文件**：`osc-desktop/installer/*.wxs` 是历史生成文件，含 `[workspace]` / `[source-root]` 占位符。建议公开仓库
+   只保留生成脚本和当前模板；本次因“只增不删”保留了它们并做了脱敏，并新增了 0.1.13–0.1.17 版本。`BootstrapTest.nsi` 等测试脚本同理。
 9. **被排除但可能有用的内容**：`olfp-web/compat-dev/`、`osc-android/docs/verify/`、`_snapshots/`、`_netfx_unpack/`、
-   `osc-desktop/tools/` 的截图测试脚本、`osc-update` 的 Frp 隧道辅助文件。如确认需要，提供脱敏后的版本再单独加入。
+   `osc-desktop/tools/` 的截图测试脚本、`osc-update` 的 Frp 隧道辅助文件、`osc-android/docs/web-sync-*` 合并差异。如确认需要，提供脱敏后的版本再单独加入。
 10. **`osc-web` README**：源 `olfp-web/README.md` 是双重编码乱码且含测试账号；目标用新写的 README 替代。
     请确认是否接受，或者提供一份修复后的源 README。
-11. **版本/文档不一致**：例如 `osc-web` 的 ES5 为 1.1.34、ES3 为 1.1.36；桌面 README 标题仍提到 0.1.11，
-    而源码版本为 0.1.12；Android 文档中部分 versionCode 示例仍是旧值。发布前需要统一。
+11. **版本/文档不一致**：例如 `osc-web` 的 ES5 已为 1.1.35、ES3 为 1.1.36，但 Android `assets/web` 仍是带 Android 差异的 ES5 1.1.34；桌面 README 标题仍提到 0.1.11，
+    而源码版本为 0.1.17；Android 文档中部分 versionCode 示例仍是旧值。发布前需要统一。
 12. **仓库拆分方式**：如果这些子目录以后各自成为独立 Git 仓库，请把顶层 `LICENSE`、`NOTICE` 复制到各子仓库，
     并补充各自的 `.gitignore`/同步流程。
-13. **`.git` 历史**：本次按规则排除。如果开源需要保留提交历史，需从源目录的 Git 仓库另行迁移。
+13. **`.git` 历史**：源 `olfp-web/.git` 历史仍按规则排除；目标 `.git/` 是项目所有者初始化的仓库，本次未提交、未推送。如果开源需要保留源提交历史，需另行迁移。
 14. **`共享 APK` 和 `_snapshots`**：按“安装包不进源码仓库”排除；如果某个二进制被判定为必须保留，请明确指定。
+15. **更新清单数据未完全联动**：`osc-update/versioncodes.json` 和 `notes.json` 仍停在 0.4.29，而 `latest.json` 已是 0.4.34 / versionCode 42；本次按源目录同步，未自行补写。`latest-linux.json` 当前为 0.1.13-1，与 Linux 包脚本默认版本一致。
 
-## 4. 源目录只读偏差（重要）
+## 4. 源目录只读偏差（2026-12-18，重要）
 
-- 本次没有对源目录的工作树文件执行写入、删除、重命名或覆盖。
+- 2026-12-18 没有对源目录的工作树文件执行写入、删除、重命名或覆盖；2026-12-21 增量刷新同样未写入或执行 git 命令。
 - 但为确认 `olfp-web` 的已跟踪文件，本次执行了 `git ls-files` / `git status --short`。Git 在读取期间刷新了
   源目录的 `olfp-web/.git/index`（修改时间 2026-12-18 03:30:28）。这是 Git 的 stat 缓存，不是源码内容，
   也不在复制范围内；但它确实是源目录内唯一被写入的文件。

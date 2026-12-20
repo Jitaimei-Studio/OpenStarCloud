@@ -1,10 +1,10 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+﻿<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
 <meta http-equiv="pragma" content="no-cache">
-<title>OpenStarCloud 兼容版 v1.1.32</title>
+<title>OpenStarCloud 兼容版 v1.1.36</title>
 <script type="text/javascript">var OSC_MODE = 'compat';</script>
 <style type="text/css">
 html,body { margin:0; padding:0; }
@@ -115,9 +115,35 @@ body { overflow-y:auto; }
 <div style="padding:10px;color:#8a2b2b;">本页面需要启用 JavaScript 才能浏览文件。</div>
 </noscript>
 
-<script type="text/javascript" src="compat.js?v=1.1.34"></script>
+<script type="text/javascript" src="compat.js?v=1.1.36"></script>
 <script type="text/javascript">
 (function () {
+  /* 脚本没执行（MIME 不对 / 缓存 / 404）时，明确提示，别停在“正在加载” */
+  if (typeof OSC === 'undefined' || !OSC) {
+    var box = document.getElementById('bootError');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'bootError';
+      box.className = 'msg';
+      if (document.body && document.body.firstChild) {
+        document.body.insertBefore(box, document.body.firstChild);
+      } else if (document.body) {
+        document.body.appendChild(box);
+      }
+    }
+    box.innerHTML = '<b>脚本未能加载</b>：可能是服务器 MIME 类型不对或缓存问题。<br>Script failed to load (bad MIME type or cache). Please refresh.';
+    box.style.display = '';
+    var st = document.getElementById('status');
+    if (st) { st.innerHTML = '脚本加载失败'; st.style.display = ''; }
+    var tb = document.getElementById('fileBody');
+    if (tb) {
+      var rows = tb.rows;
+      if (rows && rows.length > 0 && rows[0].cells && rows[0].cells.length > 0) {
+        rows[0].cells[0].innerHTML = '脚本未能加载';
+      }
+    }
+    return;
+  }
   var l = OSC.getLangPref();
   var z = document.getElementById('langZh');
   var e = document.getElementById('langEn');
@@ -127,3 +153,5 @@ body { overflow-y:auto; }
 </script>
 </body>
 </html>
+
+

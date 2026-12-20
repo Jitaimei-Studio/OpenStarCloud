@@ -41,6 +41,8 @@ namespace OpenStarCloud.Legacy
             {
                 if (OsInfo.AtLeastXp) Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                // 任何未处理的 UI 异常都交给 ThreadException 记录，绝不弹 CLR 的“未处理的异常”框。
+                try { Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException); } catch { }
 
                 Settings settings = Settings.Load();
                 settings.AutoStart = AutoStart.IsEnabled();
@@ -145,14 +147,7 @@ namespace OpenStarCloud.Legacy
 
         private static void OnThreadException(object sender, ThreadExceptionEventArgs e)
         {
-            Logger.Error("UI 线程异常：" + e.Exception);
-            try
-            {
-                MessageBox.Show(e.Exception.Message, AppInfo.WindowTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            catch
-            {
-            }
+            Logger.Error("UI 线程异常（已忽略，不弹窗）：" + e.Exception);
         }
 
         private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)

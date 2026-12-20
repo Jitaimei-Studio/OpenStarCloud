@@ -5,9 +5,9 @@ namespace OpenStarCloud.Legacy
     {
         public const string Backend = "4.2.10";
         public const string Web = "4.2.10";
-        public const string Legacy = "v4.2.10-osc-legacy";
-        public const string Es5 = "1.1.34";
+        public const string Legacy = "v0.1.0-legacy";
+        public const string Es5 = "1.1.35";
         public const string Es3 = "1.1.36";
-        public const string BuildDate = "2026-12-15";
+        public const string BuildDate = "2026-12-21";
     }
 }

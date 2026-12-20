@@ -9,12 +9,22 @@
 #   * default port 9180, automatically incremented when the port is taken
 #   * first run creates the admin account admin / 123 (existing config is kept)
 #   * the web UI is opened in the default browser
+#   * `--check-update` / `--update` talk to the update API for THIS architecture
+#     (amd64 / i386), so a 32-bit install never downloads a 64-bit package.
 #
 # Uninstalling the package never removes the data directory above.
 
 set -u
 
 APP_NAME="OpenStarCloud"
+# build-deb.py substitutes these two placeholders with the packaged version.
+APP_VERSION="__OSC_APP_VERSION__"
+APP_VERSION_CODE=__OSC_VERSION_CODE__
+case "$APP_VERSION_CODE" in ''|*[!0-9]*) APP_VERSION_CODE=0 ;; esac
+
+UPDATE_API="${OPENSTARCLOUD_UPDATE_URL:-https://oscupdate.jitaimei.top/api/latest-linux}"
+UPDATE_TIMEOUT=15
+
 DEFAULT_PORT=9180
 PORT_SCAN=80
 
@@ -47,15 +57,19 @@ usage() {
   --port <N>       指定监听端口（默认读取已有配置，初始 9180；被占用时自动顺延）
   --no-browser     启动后不自动打开浏览器
   --stop           停止当前用户正在运行的实例
+  --check-update   检查更新（按本机架构 amd64 / i386 查询；退出码 0=已最新，10=有新版本，1=失败）
+  --update         下载并安装本架构的新版本（校验 SHA256 后调用 apt/dpkg）
   --version        显示版本
   -h, --help       显示本帮助
 
 环境变量:
-  OPENSTARCLOUD_HOME  数据目录
-                      （默认 ${XDG_DATA_HOME:-$HOME/.local/share}/openstarcloud）
-  OPENSTARCLOUD_PORT  同 --port
-  OPENSTARCLOUD_HOST  监听地址（默认 0.0.0.0，与 Windows 版一致；
-                      只允许本机访问时可设为 127.0.0.1）
+  OPENSTARCLOUD_HOME        数据目录
+                            （默认 ${XDG_DATA_HOME:-$HOME/.local/share}/openstarcloud）
+  OPENSTARCLOUD_PORT        同 --port
+  OPENSTARCLOUD_HOST        监听地址（默认 0.0.0.0，与 Windows 版一致；
+                            只允许本机访问时可设为 127.0.0.1）
+  OPENSTARCLOUD_UPDATE_URL  覆盖更新接口地址（默认
+                            https://oscupdate.jitaimei.top/api/latest-linux，调试用）
 
 数据目录（卸载后仍会保留）:
   $OPENSTARCLOUD_HOME/data     OpenList 数据（config.json / data.db / temp）
@@ -346,6 +360,200 @@ ensure_admin() {
     esac
 }
 
+# ---------------------------------------------------------------- updates
+
+# Manifest fields returned by the update API for the detected architecture.
+M_CODE=""
+M_VERSION=""
+M_CODE_NUM=0
+M_SHA=""
+M_URL=""
+M_NAME=""
+M_SIZE=""
+
+detect_arch() {
+    local a=""
+    if command -v dpkg >/dev/null 2>&1; then
+        a="$(dpkg --print-architecture 2>/dev/null | head -n 1)"
+    fi
+    case "$a" in
+        amd64|i386) printf '%s' "$a"; return 0 ;;
+    esac
+    case "$(uname -m 2>/dev/null)" in
+        x86_64|amd64) printf '%s' "amd64" ;;
+        i386|i486|i586|i686|x86) printf '%s' "i386" ;;
+        *) return 1 ;;
+    esac
+}
+
+http_fetch() {  # $1=url -> body on stdout; non-zero on failure
+    local url="$1"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsS --max-time "$UPDATE_TIMEOUT" -H 'Accept: application/json' "$url" 2>/dev/null
+        return $?
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        wget -q -O - --timeout="$UPDATE_TIMEOUT" --header='Accept: application/json' "$url" 2>/dev/null
+        return $?
+    fi
+    log "错误：未找到 curl 或 wget，无法访问更新接口（请先安装 curl）"
+    return 1
+}
+
+json_get() {  # $1=json  $2=key  -> value on stdout (string or number)
+    printf '%s' "$1" | tr -d '\r\n' | awk -v key="\"$2\"" '
+        {
+            i = index($0, key)
+            if (i == 0) exit 1
+            s = substr($0, i + length(key))
+            sub(/^[ \t]*:[ \t]*/, "", s)
+            if (substr(s, 1, 1) == "\"") {
+                s = substr(s, 2)
+                j = index(s, "\"")
+                if (j == 0) exit 1
+                print substr(s, 1, j - 1)
+            } else {
+                j = index(s, ",")
+                k = index(s, "}")
+                if (j == 0 || (k > 0 && k < j)) j = k
+                if (j == 0) j = length(s) + 1
+                print substr(s, 1, j - 1)
+            }
+        }'
+}
+
+load_manifest() {  # $1=arch -> fills M_* ; non-zero when unusable
+    local arch="$1" body
+    body="$(http_fetch "${UPDATE_API}?arch=${arch}")" || return 1
+    [ -n "$body" ] || return 1
+    M_CODE="$(json_get "$body" code || true)"
+    M_VERSION="$(json_get "$body" version || true)"
+    M_CODE_NUM="$(json_get "$body" versionCode || true)"
+    M_SHA="$(json_get "$body" sha256 || true)"
+    M_URL="$(json_get "$body" downloadUrl || true)"
+    M_NAME="$(json_get "$body" fileName || true)"
+    M_SIZE="$(json_get "$body" size || true)"
+    case "$M_CODE_NUM" in ''|*[!0-9]*) M_CODE_NUM=0 ;; esac
+    [ -n "$M_VERSION" ] && [ "$M_CODE_NUM" -gt 0 ] && [ -n "$M_URL" ]
+}
+
+sha256_of() {  # $1=file -> hex digest; non-zero when no tool available
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" 2>/dev/null | awk '{print $1}'
+        return 0
+    fi
+    if command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'
+        return 0
+    fi
+    if command -v openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$1" 2>/dev/null | awk '{print $NF}'
+        return 0
+    fi
+    return 1
+}
+
+download_file() {  # $1=url $2=dest
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --retry 2 --max-time 1800 -o "$2" "$1" 2>/dev/null
+        return $?
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        wget -q --timeout=60 -O "$2" "$1" 2>/dev/null
+        return $?
+    fi
+    log "错误：未找到 curl 或 wget，无法下载更新"
+    return 1
+}
+
+cmd_check_update() {
+    local arch
+    arch="$(detect_arch)" || die "无法确定系统架构（dpkg 与 uname 均不可用）"
+    printf '当前架构：%s\n' "$arch"
+    printf '本机版本：%s（versionCode %s）\n' "$APP_VERSION" "$APP_VERSION_CODE"
+    if ! load_manifest "$arch"; then
+        log "检查更新失败：无法获取 ${arch} 的更新清单（网络不可用或服务器无响应）"
+        return 1
+    fi
+    if [ -n "$M_CODE" ] && [ "$M_CODE" != "200" ]; then
+        log "检查更新失败：服务器返回 code=${M_CODE}"
+        return 1
+    fi
+    if [ "$M_CODE_NUM" -gt "$APP_VERSION_CODE" ]; then
+        printf '有新版本 %s → %s\n' "$APP_VERSION" "$M_VERSION"
+        printf '  包名：%s\n' "${M_NAME:-未提供}"
+        printf '  大小：%s 字节\n' "${M_SIZE:-未知}"
+        printf '  地址：%s\n' "$M_URL"
+        printf '安装：sudo openstarcloud --update\n'
+        return 10
+    fi
+    if [ "$M_CODE_NUM" -eq "$APP_VERSION_CODE" ]; then
+        printf '已是最新版本（%s）\n' "$APP_VERSION"
+        return 0
+    fi
+    printf '本机版本较新（%s > %s）\n' "$APP_VERSION" "$M_VERSION"
+    return 0
+}
+
+cmd_update() {
+    local arch tmp file actual sudo_cmd
+    arch="$(detect_arch)" || die "无法确定系统架构（dpkg 与 uname 均不可用）"
+    printf '当前架构：%s，本机版本：%s（versionCode %s）\n' "$arch" "$APP_VERSION" "$APP_VERSION_CODE"
+    if ! load_manifest "$arch"; then
+        log "更新失败：无法获取 ${arch} 的更新清单（网络不可用或服务器无响应）"
+        return 1
+    fi
+    if [ "$M_CODE_NUM" -le "$APP_VERSION_CODE" ]; then
+        printf '已是最新版本（%s）\n' "$APP_VERSION"
+        return 0
+    fi
+    printf '发现新版本 %s → %s\n' "$APP_VERSION" "$M_VERSION"
+
+    tmp="$(mktemp -d 2>/dev/null || printf '/tmp/openstarcloud-update-%s' "$$")"
+    if [ ! -d "$tmp" ]; then
+        mkdir -p "$tmp" 2>/dev/null || die "无法创建临时目录：$tmp"
+    fi
+    file="${tmp}/$(basename "${M_NAME:-openstarcloud-desktop_${M_VERSION}_${arch}.deb}")"
+    log "下载：${M_URL}"
+    if ! download_file "$M_URL" "$file"; then
+        log "下载失败：请检查网络后重试（临时文件：$file）"
+        return 1
+    fi
+    if [ -n "$M_SHA" ]; then
+        actual="$(sha256_of "$file" || true)"
+        if [ -z "$actual" ]; then
+            log "校验失败：系统缺少 sha256sum/shasum/openssl，已停止安装（文件：$file）"
+            return 1
+        fi
+        if [ "$actual" != "$M_SHA" ]; then
+            log "校验失败：SHA256 不匹配（清单 ${M_SHA}，实际 ${actual}），已停止安装"
+            log "下载文件保留在：$file"
+            return 1
+        fi
+        log "SHA256 校验通过"
+    else
+        log "警告：清单未提供 sha256，跳过校验"
+    fi
+
+    sudo_cmd=""
+    if [ "$(id -u 2>/dev/null || printf '1')" -ne 0 ]; then
+        sudo_cmd="sudo"
+    fi
+    log "安装：${sudo_cmd:+$sudo_cmd }$file"
+    if command -v apt >/dev/null 2>&1; then
+        if ! $sudo_cmd apt install -y "$file"; then
+            log "安装失败：$file"
+            return 1
+        fi
+    else
+        if ! $sudo_cmd dpkg -i "$file"; then
+            log "安装失败：$file"
+            return 1
+        fi
+    fi
+    printf '更新完成：%s\n' "$M_VERSION"
+}
+
 # ---------------------------------------------------------------- main
 
 main() {
@@ -357,7 +565,9 @@ main() {
             --port=*) port_arg="${1#--port=}" ;;
             --no-browser) NO_BROWSER=1 ;;
             --stop) stop_instance; exit 0 ;;
-            --version) echo "$APP_NAME ${OSC_VERSION:-0.1.12}"; exit 0 ;;
+            --check-update) cmd_check_update; exit $? ;;
+            --update) cmd_update; exit $? ;;
+            --version) echo "$APP_NAME $APP_VERSION"; exit 0 ;;
             -h|--help) usage; exit 0 ;;
             *) die "未知参数：$1（用 --help 查看用法）" ;;
         esac

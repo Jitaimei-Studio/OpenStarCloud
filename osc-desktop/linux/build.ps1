@@ -1,4 +1,4 @@
-﻿# Build OpenStarCloud Desktop for Linux (.deb) from Windows.
+# Build OpenStarCloud Desktop for Linux (.deb) from Windows.
 # Requires: Python 3 with Pillow (icon generation).
 #
 # Usage:
@@ -6,7 +6,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File linux\build.ps1 -Version 0.1.13-1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File linux\build.ps1 -Arch amd64
 param(
-    [string]$Version = '0.1.12-2',
+    [string]$Version = '0.1.13-1',
     [ValidateSet('amd64', 'i386', 'all')]
     [string]$Arch = 'all'
 )

@@ -107,6 +107,7 @@ osc-android/build/
 osc-android/app/build/
 osc-android/app/src/main/jniLibs/
 osc-android/docs/verify/*
+osc-android/docs/web-sync-*/
 !osc-android/docs/verify/README.md
 osc-web/vendor/pdfjs/_backup_110/
 *_backup*/

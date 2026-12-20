@@ -41,6 +41,7 @@ namespace OpenStarCloud
             TestMode.UpdateCurrentVersion = GetArgValue(args, "--update-current-version");
             TestMode.UpdateShot = GetArgValue(args, "--update-shot");
             TestMode.UpdateDownloadShot = GetArgValue(args, "--update-download-shot");
+            TestMode.UpdateProgressShot = GetArgValue(args, "--update-progress-shot");
             TestMode.UpdateCheckOnly = HasArg(args, "--update-check");
             int updateCode;
             if (int.TryParse(GetArgValue(args, "--update-current-code"), out updateCode))

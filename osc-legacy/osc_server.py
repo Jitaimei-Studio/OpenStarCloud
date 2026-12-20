@@ -46,8 +46,11 @@ from BaseHTTPServer import BaseHTTPRequestHandler, HTTPServer
 from SocketServer import ThreadingMixIn
 
 SERVER_NAME = 'osc-legacy'
+# 自研 legacy 后端的对外版本号（不再沿用 OpenList 的版本号）。
+# /api/public/settings 的 version、admin 设置页里只读的 version 项、
+# HTTP Server 头都用这一个值。
 VERSION = 'v0.1.0-legacy'
-APP_VERSION = 'v4.2.10-osc-legacy'
+APP_VERSION = VERSION
 
 GUEST_PERMISSION = 5376      # 与前端注释一致: 游客 5376, 没有 bit3(8) 写权限
 ADMIN_PERMISSION = 4294967295

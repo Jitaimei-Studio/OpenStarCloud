@@ -79,7 +79,7 @@
 - 根 `.gitignore`、`build.gradle`、`settings.gradle`、`gradle.properties`、`gradlew`、`gradlew.bat`、`gradle/wrapper/`。
 - `README.md`。
 - `app/build.gradle`（版本号在这里改）。
-- `app/src/main/AndroidManifest.xml`、`app/src/main/java/`、`app/src/main/res/`、`app/src/main/assets/web/`。
+- `app/src/main/AndroidManifest.xml`、`app/src/main/java/`、`app/src/main/res/`、`app/src/main/assets/web/`、`app/src/main/assets/update_anim/`。
 - `backend/` 的 Go 源码、`go.mod`、`go.sum`、README、`public/dist/` 等；不要带走 `out/` 和 `wrapper/`。
 - `tools/`、`docs/android.md`、`docs/screenshots/`。
 
@@ -88,7 +88,7 @@
 - `.gocache*/`、`.backend*/`、`.gradle/`、`.p16lib/`、`build/`、`app/build/`、`dist/`。
 - `app/src/main/jniLibs/`（预编译 `.so`）、`dist/*.apk`、根目录构建日志、`local.properties`。
 - `app/src/main/assets/web_backup_*/`、`vendor/pdfjs/_backup_*`、`backend/out/`、`backend/wrapper/`。
-- `docs/verify/`（验证日志；如要公开，重新生成并先脱敏）。
+- `docs/verify/`（验证日志；如要公开，重新生成并先脱敏）、`docs/web-sync-*/`（Web 合并差异与验证脚本，属于内部证据）。
 
 重要：
 
@@ -103,7 +103,7 @@
 
 同步：
 
-- `server.py`、`notes.json`、`versioncodes.json`、`latest.json`、`latest-win.json`、`latest-win-legacy.json`。
+- `server.py`、`notes.json`、`versioncodes.json`、`latest.json`、`latest-win.json`、`latest-win-legacy.json`、`latest-linux.json`、`latest-linux.example.json`。
 - `tools/e2e_check.py`、`tools/publish.py`、`tools/notes-*.txt`。
 - `README.md`、`osc-update.service`、`osc-update.core3.service`、`oscupdate.jitaimei.top.conf`。
 - 发布前把新版本的 `notes`、`versioncodes` 补全，并确认 `versionCode` 与 APK/安装包真实值一致。
@@ -145,7 +145,7 @@
 - `osc-web/` 是整理后的独立前端仓库。
 - 桌面、legacy、Android 各自带有 Web 副本。它们的版本常量可能不同，构建脚本会在打包时提取版本；
   同步时以各组件源目录中的副本为准，尤其不要覆盖 Android 的专用文件。
-- 当前源码常量：`osc-web` 为 ES5 1.1.34 / ES3 1.1.36；其他副本以各自 `app.js`、`compat/compat.js` 为准。
+- 当前源码常量：`osc-web`、桌面/legacy 副本为 ES5 1.1.35 / ES3 1.1.36；Android `assets/web` 目前仍是带 Android 差异的 ES5 1.1.34，其他副本以各自 `app.js`、`compat/compat.js` 为准。
 
 ## 7. 版本号对照与清单更新
 
@@ -154,16 +154,17 @@
 | Android | `osc-android/app/build.gradle` | 更新 `osc-update/versioncodes.json`、`notes.json`、`latest.json`、`README` |
 | 桌面 | `osc-desktop/src/AppInfo.cs` | 更新 `osc-update/latest-win.json`、安装器版本 |
 | 桌面 legacy | `osc-desktop/legacy/build.ps1`、生成的 `GeneratedVersion.cs` | 更新 `osc-update/latest-win-legacy.json` |
+| Linux | `osc-desktop/linux/build-deb.py`、`README.md` | 更新 `osc-update/latest-linux.json`（签名由发布流程生成） |
 | legacy 后端 | `osc-legacy/osc_server.py` 的 `VERSION` / `APP_VERSION` | 更新前端/包的兼容版本说明 |
 | 前端 | `app.js` 的 `APP_VERSION`、`compat/compat.js` 的 `OSC_VERSION` | 重新打包桌面/Android/legacy 的 Web 资源 |
 
 ## 8. 同步后的检查
 
 - [ ] 目标中不出现 `config.json`、真实密码、`token_secret`、Frp token、SSH hostkey、签名链接、内网 IP、本机绝对路径。
-- [ ] 没有 `.git/`、`.edge-*`、`node_modules/`、`__pycache__/`、`*.exe`、`*.apk`、`*.dll`、`*.msi`、`*.pyc`、`*.db`、日志。
+- [ ] 没有把源目录的 `.git/`、`.edge-*`、`node_modules/`、`__pycache__/`、`*.exe`、`*.apk`、`*.dll`、`*.msi`、`*.pyc`、`*.db`、日志带进来；目标自身的 `.git/` 保留。
 - [ ] 没有 `build/`、`dist/`、`stage/`、`out/`、`apks/` 等构建产物（`osc-android/backend/public/dist/` 是 Go embed 需要，保留）。
 - [ ] `README` 中的构建入口和版本号与实际源码一致。
 - [ ] 若更新了第三方 vendor 库，更新 `NOTICE` 并保留各自的 LICENSE。
-- [ ] 如果没有 Git 历史而仍需要发布，确认是否有意保留这一状态；需要历史时从原 `olfp-web/.git` 另行处理。
+- [ ] 源 `olfp-web/.git` 历史未复制；目标自身的 `.git/` 由项目所有者管理，确认是否需要保留源提交历史。
 
 > 再次提醒：源目录保持只读。复制用 `Copy-Item` 逐文件/逐目录进行，不要对源目录执行删除、移动、格式化或清空。

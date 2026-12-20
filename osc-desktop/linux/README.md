@@ -9,7 +9,7 @@ server**. They contain **no Python runtime and no legacy backend**
 | 架构 | 后端构建 | 依赖 | 可安装系统 |
 |---|---|---|---|
 | `amd64` | `openlist-linux-musl-amd64` v4.2.10（**静态**，无 PT_INTERP） | 无 `Depends` | Debian 10+ / Ubuntu 18.04+ 等任意 glibc/musl 发行版 |
-| `i386` | `openlist-linux-386` v4.2.10（**glibc 动态**，官方无 musl-386） | `libc6 (>= 2.34)` | Debian 12+ / Ubuntu 22.04+ |
+| `i386` | 本仓库源码交叉编译的 **静态** 386 构建（`CGO_ENABLED=0`，官方无 musl-386） | 无 `Depends` | Debian 10+ / Ubuntu 18.04+ 等任意发行版 |
 
 ## 方案（为什么这样做）
 
@@ -38,14 +38,16 @@ Windows 桌面端是 WPF / .NET Framework 4.0，Linux 上无法运行，也不�
 
 ```bash
 sudo dpkg -i openstarcloud-desktop_0.1.12-2_amd64.deb
-# i386 版本（需要 glibc >= 2.34）：
-sudo dpkg -i openstarcloud-desktop_0.1.12-2_i386.deb
+# i386 版本（静态，无 libc 依赖）：
+sudo dpkg -i openstarcloud-desktop_0.1.12-3_i386.deb
 # 依赖缺失时：
 sudo apt-get -f install
 
 openstarcloud              # 启动（自动开浏览器）
 openstarcloud --help       # 用法
 openstarcloud --stop       # 停止后台实例
+openstarcloud --check-update   # 检查更新（按本机架构 amd64/i386 查询；0=最新，10=有新版本，1=失败）
+openstarcloud --update         # 下载并安装本架构的新版本（校验 SHA256 后 apt/dpkg 安装）
 
 sudo dpkg -r openstarcloud-desktop     # 卸载（保留用户数据）
 sudo dpkg -P openstarcloud-desktop     # 彻底卸载（同样保留用户数据）
@@ -91,14 +93,14 @@ python3 build-deb.py --inspect dist/openstarcloud-desktop_0.1.12-2_amd64.deb
 | 文件 | SHA256 |
 |---|---|
 | `openlist-linux-musl-amd64.tar.gz` | `d862094de34f8cca4a57dcee8fb21e4f935fc4fcbd6a561b66ab2e07852e7e82` |
-| `openlist-linux-386.tar.gz` | `0346876847c7f7db60326af10d1e0358aed526786469b15d70eea917ef837a5c` |
+| 386 静态（本仓库编译） | `27732fa1c0a52bbc42881d0a9f23e8110250a1c38288815c01b121a688b8d09b` |
 
 来源：<https://github.com/OpenListTeam/OpenList/releases/tag/v4.2.10>。
 解压到：
 
 ```
 linux/vendor/openlist-linux-musl-amd64-v4.2.10/openlist
-linux/vendor/openlist-linux-386-v4.2.10/openlist
+linux/vendor/openlist-linux-386-static-v4.2.10/openlist
 ```
 
 （`vendor/` 下的压缩包与解压目录只是构建输入，不会被打进包里；
@@ -121,6 +123,8 @@ linux/vendor/openlist-linux-386-v4.2.10/openlist
 * 未在真实的 Debian/Ubuntu 机器上执行过 `dpkg -i`（构建机是 Windows，
   没有可用的 Debian 环境/WSL 发行版），仅做了 `.deb` 结构自检与启动器实测。
 * 未在真实桌面会话中点击 `.desktop` 入口验证浏览器唤起。
-* **i386 版本**依赖 `libc6 (>= 2.34)`：官方没有提供 musl 32 位构建，
-  只有 glibc 动态版本，因此 Debian 10/11 的 i386 无法安装。
+* **i386 版本**是本仓库用 Go 1.27.3 交叉编译的静态二进制（`GOOS=linux GOARCH=386
+  CGO_ENABLED=0`，`-trimpath -ldflags "-s -w"`），无 `PT_INTERP`、无 GLIBC 符号，
+  因此没有 libc 依赖；官方只提供 glibc 动态的 linux-386 构建，本仓库自行编译以满足
+  Debian 10/11。
 * rpm / arm64 未做。

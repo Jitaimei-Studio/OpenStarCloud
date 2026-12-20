@@ -15,6 +15,7 @@ namespace OpenStarCloud
         public static string UpdateCurrentVersion = "";
         public static string UpdateShot = "";
         public static string UpdateDownloadShot = "";
+        public static string UpdateProgressShot = "";
         public static bool UpdateCheckOnly;
     }
 }

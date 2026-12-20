@@ -8,6 +8,7 @@ namespace OpenStarCloud.Legacy
     internal static class AppIcon
     {
         private static Icon _icon;
+        private static Icon _smallIcon;
         private static Image _brand;
 
         public static Icon Get()
@@ -18,7 +19,7 @@ namespace OpenStarCloud.Legacy
                 Assembly assembly = Assembly.GetExecutingAssembly();
                 using (Stream stream = assembly.GetManifestResourceStream("OpenStarCloud.Legacy.app.ico"))
                 {
-                    if (stream != null) _icon = new Icon(stream);
+                    if (stream != null) _icon = new Icon(stream, 32, 32);
                 }
             }
             catch
@@ -27,6 +28,26 @@ namespace OpenStarCloud.Legacy
             }
             if (_icon == null) _icon = SystemIcons.Application;
             return _icon;
+        }
+
+        /// <summary>16&#215;16 tray icon (the ico ships DIB frames only so Win2000 can decode them).</summary>
+        public static Icon GetSmall()
+        {
+            if (_smallIcon != null) return _smallIcon;
+            try
+            {
+                Assembly assembly = Assembly.GetExecutingAssembly();
+                using (Stream stream = assembly.GetManifestResourceStream("OpenStarCloud.Legacy.app.ico"))
+                {
+                    if (stream != null) _smallIcon = new Icon(stream, 16, 16);
+                }
+            }
+            catch
+            {
+                _smallIcon = null;
+            }
+            if (_smallIcon == null) _smallIcon = SystemIcons.Application;
+            return _smallIcon;
         }
 
         /// <summary>Brand mark (PNG). The 0.1.x app.ico uses a PNG-compressed frame that .NET 2.0 cannot decode.</summary>

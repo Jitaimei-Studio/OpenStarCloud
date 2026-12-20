@@ -1,7 +1,10 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -18,11 +21,25 @@ namespace OpenStarCloud.Legacy
         private Label _status;
         private Label _versionLine;
         private Label _metaLine;
+        private Label _notesTitle;
         private TextBox _notes;
         private Label _progress;
         private UiButton _download;
         private UiButton _downloadInstall;
         private UiButton _later;
+
+        // 检查中的动画（GIF；Win2000 也能解码，.NET 2.0 GDI+ 逐帧播放，无声音）。
+        private PictureBox _anim;
+        private Label _animStatus;
+        private List<byte[]> _animFrames;
+        private UpdateInfo _pendingInfo;
+        private int _animBaseFrame;
+        private int _animBaseTick;
+        private int _animFrameMs = 100;
+        private Bitmap _animCurrent;
+        private System.Windows.Forms.Timer _animTimer;
+        private int _animFrame;
+        private bool _checkingUi;
 
         public UpdateForm(UpdateInfo info)
         {
@@ -56,14 +73,14 @@ namespace OpenStarCloud.Legacy
             _metaLine.Location = new Point(26, 138);
             Controls.Add(_metaLine);
 
-            Label notesTitle = new Label();
-            notesTitle.Text = Strings.T("update.notes");
-            notesTitle.AutoSize = true;
-            notesTitle.Font = Theme.F9B;
-            notesTitle.ForeColor = Theme.Text;
-            notesTitle.BackColor = Theme.Window;
-            notesTitle.Location = new Point(24, 176);
-            Controls.Add(notesTitle);
+            _notesTitle = new Label();
+            _notesTitle.Text = Strings.T("update.notes");
+            _notesTitle.AutoSize = true;
+            _notesTitle.Font = Theme.F9B;
+            _notesTitle.ForeColor = Theme.Text;
+            _notesTitle.BackColor = Theme.Window;
+            _notesTitle.Location = new Point(24, 176);
+            Controls.Add(_notesTitle);
 
             _notes = new TextBox();
             _notes.Multiline = true;
@@ -102,8 +119,212 @@ namespace OpenStarCloud.Legacy
             _download.Enabled = false;
             _downloadInstall.Enabled = false;
 
+            _anim = new PictureBox();
+            _anim.SizeMode = PictureBoxSizeMode.Zoom;
+            _anim.BackColor = Theme.Window;
+            _anim.SetBounds((580 - 288) / 2, 76, 288, 288);
+            _anim.Visible = false;
+            Controls.Add(_anim);
+
+            _animStatus = new Label();
+            _animStatus.AutoSize = false;
+            _animStatus.Font = Theme.F9;
+            _animStatus.ForeColor = Theme.Muted;
+            _animStatus.BackColor = Theme.Window;
+            _animStatus.TextAlign = ContentAlignment.MiddleCenter;
+            _animStatus.Text = Strings.T("update.checking");
+            _animStatus.SetBounds(24, 372, 532, 22);
+            _animStatus.Visible = false;
+            Controls.Add(_animStatus);
+
+            FormClosed += delegate
+            {
+                StopAnimation();
+                try { if (_animCurrent != null) { _animCurrent.Dispose(); _animCurrent = null; } } catch { }
+            };
+
             if (_preset != null) Apply(_preset);
-            else Load += delegate { StartCheck(); };
+            else
+            {
+                SetCheckingState();
+Load += delegate
+                {
+                    StartAnimation();
+                    // 测试钩子：只展示检查中动画、不真正发起网络检查（截图/回归用）。
+                    if (string.Equals(Environment.GetEnvironmentVariable("OSC_UPDATE_HOLD_ANIM"), "1",
+                        StringComparison.Ordinal)) return;
+                    StartCheck();
+                };
+            }
+        }
+
+        private void SetCheckingState()
+        {
+            _checkingUi = true;
+            _status.Visible = false;
+            _versionLine.Visible = false;
+            _metaLine.Visible = false;
+            _notesTitle.Visible = false;
+            _notes.Visible = false;
+            _progress.Visible = false;
+            _download.Visible = false;
+            _downloadInstall.Visible = false;
+            _later.Visible = false;
+            _anim.Visible = true;
+            _animStatus.Visible = true;
+        }
+
+        private void SetResultState()
+        {
+            if (!_checkingUi) return;
+            _checkingUi = false;
+            StopAnimation();
+            _anim.Visible = false;
+            _animStatus.Visible = false;
+            _status.Visible = true;
+            _versionLine.Visible = true;
+            _metaLine.Visible = true;
+            _notesTitle.Visible = true;
+            _notes.Visible = true;
+            _progress.Visible = true;
+            _download.Visible = true;
+            _downloadInstall.Visible = true;
+            _later.Visible = true;
+        }
+
+        private void StartAnimation()
+        {
+            try
+            {
+                _animFrames = LoadFrames();
+                if (_animFrames == null || _animFrames.Count == 0) { HideAnimation(); return; }
+                _animFrame = 0;
+                _animBaseFrame = 0;
+                _animBaseTick = Environment.TickCount;
+                _animFrameMs = 100;
+                ShowFrame(0);
+                _animTimer = new System.Windows.Forms.Timer();
+                _animTimer.Interval = 16;
+                _animTimer.Tick += delegate { AdvanceAnimation(); };
+                _animTimer.Start();
+            }
+            catch
+            {
+                HideAnimation();
+            }
+        }
+
+        /// <summary>帧序列（JPEG）打包资源：OSCUF1\n + 帧数 + [长度 + JPEG]*N。</summary>
+        private static List<byte[]> LoadFrames()
+        {
+            Assembly asm = Assembly.GetExecutingAssembly();
+            using (Stream stream = asm.GetManifestResourceStream("OpenStarCloud.Legacy.update-frames.bin"))
+            {
+                if (stream == null) return null;
+                List<byte> all = new List<byte>(1 << 20);
+                byte[] buffer = new byte[16384];
+                int read;
+                while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    for (int i = 0; i < read; i++) all.Add(buffer[i]);
+                }
+                byte[] data = all.ToArray();
+                if (data.Length < 12) return null;
+                if (data[0] != (byte)'O' || data[1] != (byte)'S' || data[2] != (byte)'C' || data[3] != (byte)'U')
+                    return null;
+                int count = BitConverter.ToInt32(data, 7);
+                if (count <= 0 || count > 2000) return null;
+                int offset = 11;
+                List<byte[]> frames = new List<byte[]>(count);
+                for (int i = 0; i < count; i++)
+                {
+                    if (offset + 4 > data.Length) break;
+                    int length = BitConverter.ToInt32(data, offset);
+                    offset += 4;
+                    if (length <= 0 || offset + length > data.Length) break;
+                    byte[] frame = new byte[length];
+                    Array.Copy(data, offset, frame, 0, length);
+                    offset += length;
+                    frames.Add(frame);
+                }
+                return frames;
+            }
+        }
+
+        private void ShowFrame(int index)
+        {
+            if (_animFrames == null || index < 0 || index >= _animFrames.Count) return;
+            if (_anim == null) return;
+            try
+            {
+                Bitmap next;
+                using (MemoryStream ms = new MemoryStream(_animFrames[index]))
+                using (Image decoded = Image.FromStream(ms))
+                {
+                    // 复制到内存位图，彻底摆脱流生命周期（否则 GDI+ 会报“一般性错误”）。
+                    next = new Bitmap(decoded);
+                }
+                Bitmap previous = _animCurrent;
+                _animCurrent = next;
+                _anim.Image = _animCurrent;
+                _anim.Invalidate();
+                if (previous != null)
+                {
+                    try { previous.Dispose(); } catch { }
+                }
+            }
+            catch
+            {
+                HideAnimation();
+            }
+        }
+
+        private void AdvanceAnimation()
+        {
+            try
+            {
+                if (_animFrames == null) return;
+                // 按墙钟推进（Timer 精度不佳也不影响速度）：加速时每帧 25ms，仍逐帧播完。
+                int target = _animBaseFrame + (Environment.TickCount - _animBaseTick) / _animFrameMs;
+                int last = _animFrames.Count - 1;
+                if (target > last) target = last;
+                if (target != _animFrame)
+                {
+                    _animFrame = target;
+                    ShowFrame(_animFrame);
+                }
+                if (_animFrame >= last)
+                {
+                    if (_pendingInfo != null)
+                    {
+                        UpdateInfo pending = _pendingInfo;
+                        _pendingInfo = null;
+                        ApplyNow(pending);   // 动画播完，就地切结果
+                    }
+                    else
+                    {
+                        StopAnimation();   // 没有结果就先定格最后一帧，等结果到了直接切
+                    }
+                }
+            }
+            catch
+            {
+                StopAnimation();
+            }
+        }
+
+        private void HideAnimation()
+        {
+            StopAnimation();
+            try { if (_anim != null) _anim.Visible = false; } catch { }
+            try { if (_animStatus != null) _animStatus.Visible = false; } catch { }
+            try { _animFrames = null; } catch { }
+        }
+
+        private void StopAnimation()
+        {
+            try { if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); } } catch { }
+            _animTimer = null;
         }
 
         private void StartCheck()
@@ -118,6 +339,22 @@ namespace OpenStarCloud.Legacy
 
         private void Apply(UpdateInfo info)
         {
+            // 过场动画规则：必须完整播完一遍；结果先到就加速播完，播完再切结果界面。
+            if (_checkingUi && _animTimer != null && _pendingInfo == null)
+            {
+                _pendingInfo = info;
+                _animFrameMs = 25;          // 约 4 倍速播完剩余帧（从当前帧起仍逐帧播放）
+                _animBaseFrame = _animFrame;
+                _animBaseTick = Environment.TickCount;
+                return;
+            }
+            ApplyNow(info);
+        }
+
+        private void ApplyNow(UpdateInfo info)
+        {
+            _pendingInfo = null;
+            SetResultState();
             _info = info;
             if (!info.Ok)
             {

@@ -1,0 +1,549 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="OpenStarCloud Desktop" Language="1033" Codepage="1252" Version="0.1.13"
+           Manufacturer="OpenStarCloud" UpgradeCode="{6C2E4B7A-9A61-4E3B-9A4C-6F2E9D7A1B10}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" Description="OpenStarCloud Desktop installer" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of OpenStarCloud is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="NETFRAMEWORK45">
+      <RegistrySearch Id="NetFx45Release" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+                      Name="Release" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="OSC_BUILD_NUMBER">
+      <RegistrySearch Id="OSCBuildNumber" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="OpenStarCloud">
+          <Directory Id="BackendDir" Name="backend">
+            <Directory Id="BackendBinDir" Name="bin" />
+          </Directory>
+          <Directory Id="WebDir" Name="web">
+          <Directory Id="WebDir_assets" Name="assets">
+          <Directory Id="WebDir_assets_compat" Name="compat">
+        <Component Id="Cmp_File_web_fe3a0e3aabd0" Guid="{D9541A24-A41C-59A9-8AD0-F1FA56F9D13B}" Win64="yes">
+          <File Id="File_web_fe3a0e3aabd0" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\admin.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_74ff2c5013e0" Guid="{95C37524-C453-59A5-BD2E-90D3BF5FA307}" Win64="yes">
+          <File Id="File_web_74ff2c5013e0" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\browse.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_85fcdf5fa2bc" Guid="{2F961FD5-8648-5AE5-AC71-DE8573D31265}" Win64="yes">
+          <File Id="File_web_85fcdf5fa2bc" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\compat.css" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_8e0b04674192" Guid="{DC1A2F5E-2B9A-5274-A882-2BA721F7E0B5}" Win64="yes">
+          <File Id="File_web_8e0b04674192" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\compat.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_519b368c9f0d" Guid="{0BED2EDA-8855-5D69-964F-B909BED27C71}" Win64="yes">
+          <File Id="File_web_519b368c9f0d" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\compat.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e552ec2b8467" Guid="{FE5B5C61-C241-5ED5-932C-DB0ABB09BAF5}" Win64="yes">
+          <File Id="File_web_e552ec2b8467" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\driver-i18n.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_bf5eac4bf560" Guid="{F7D376E6-2CAD-52C3-A70A-37A3985036B9}" Win64="yes">
+          <File Id="File_web_bf5eac4bf560" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\entry.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_1684b0f02115" Guid="{2D69AB57-3553-553C-8527-8EF278B3C604}" Win64="yes">
+          <File Id="File_web_1684b0f02115" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\img-test.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e3a813afac18" Guid="{7C744FC6-650E-53A1-AE44-B172B180F16D}" Win64="yes">
+          <File Id="File_web_e3a813afac18" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\img-test2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_04026c15118d" Guid="{FD224C35-0827-5207-9A8B-2FD9F8297EC4}" Win64="yes">
+          <File Id="File_web_04026c15118d" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\index.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_d22d1b527d81" Guid="{12DB1913-005C-5293-88E6-7571679E0973}" Win64="yes">
+          <File Id="File_web_d22d1b527d81" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\md_test.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_0b95b8835723" Guid="{260447C6-5951-51EC-A6D4-4693EF650677}" Win64="yes">
+          <File Id="File_web_0b95b8835723" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\mobile.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_0f7e9ee8db22" Guid="{18B1EA3E-81FF-57A8-9209-87156574CC38}" Win64="yes">
+          <File Id="File_web_0f7e9ee8db22" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\preview.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_5a785dd57d21" Guid="{10E7FB2C-165D-5055-86EE-AB9D0A6CE68A}" Win64="yes">
+          <File Id="File_web_5a785dd57d21" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\s1.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_8806e6b6b77d" Guid="{43A71CF0-C874-5A1D-89AC-A74719F9F412}" Win64="yes">
+          <File Id="File_web_8806e6b6b77d" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\s2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_6e1874da9778" Guid="{D159AF7C-3229-5A78-ACFF-A895E1056F5D}" Win64="yes">
+          <File Id="File_web_6e1874da9778" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\s3.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_857fab08b173" Guid="{D7418022-B76F-59D4-960D-73528EE12610}" Win64="yes">
+          <File Id="File_web_857fab08b173" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\search.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e314127ebce1" Guid="{2949FF63-A71B-58D7-8874-E4AC8DCFC7CE}" Win64="yes">
+          <File Id="File_web_e314127ebce1" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\stress.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_c1b8faf255ab" Guid="{87FD11AF-04E6-5029-9B7D-BD26EADB8718}" Win64="yes">
+          <File Id="File_web_c1b8faf255ab" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\stress2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_c8701454bb64" Guid="{DFDB7CCF-F825-5ECA-A52A-D5FDCC8E0046}" Win64="yes">
+          <File Id="File_web_c8701454bb64" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\stress3.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_ca48eb617592" Guid="{6AD60EC3-871E-583E-A586-F797F82E068B}" Win64="yes">
+          <File Id="File_web_ca48eb617592" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\stress4.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_ad8728e142cd" Guid="{61BA04AF-5943-585F-B41F-5DE734D6889E}" Win64="yes">
+          <File Id="File_web_ad8728e142cd" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\stress5.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_da15ba896235" Guid="{873E8008-94F8-521F-A9E1-9AA0AF902A1C}" Win64="yes">
+          <File Id="File_web_da15ba896235" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\t1.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_1d6d1b137084" Guid="{72F45F00-F91D-5989-8F86-B9B76D4FC04A}" Win64="yes">
+          <File Id="File_web_1d6d1b137084" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\t2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_a3df117ae486" Guid="{C5CBE556-E2A1-5BAB-9896-150C7D842C11}" Win64="yes">
+          <File Id="File_web_a3df117ae486" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\t3.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_44acd3011485" Guid="{DC8861D8-48B0-53C8-AC6E-A8C1FE039ECA}" Win64="yes">
+          <File Id="File_web_44acd3011485" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\t4.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_8b92f480164f" Guid="{26B4B8AC-941C-52BD-950E-5414DA1EF219}" Win64="yes">
+          <File Id="File_web_8b92f480164f" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\t5.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_2eafa79dc653" Guid="{CEC5F879-B33F-568C-8C7F-28DE98E62BE4}" Win64="yes">
+          <File Id="File_web_2eafa79dc653" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\t6.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e63388ce480b" Guid="{0F529D68-F44D-5000-803D-7C9DE360B7FC}" Win64="yes">
+          <File Id="File_web_e63388ce480b" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\compat\upload.html" KeyPath="yes" />
+        </Component>
+          </Directory>
+          <Directory Id="WebDir_assets_icons" Name="icons">
+        <Component Id="Cmp_File_web_35aba4540aea" Guid="{28383B0F-81DB-5978-AD5D-F958895C246E}" Win64="yes">
+          <File Id="File_web_35aba4540aea" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\apple-touch-icon-180.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_009fa4dc18bb" Guid="{F82912A5-7248-5596-A236-35D55071A5CC}" Win64="yes">
+          <File Id="File_web_009fa4dc18bb" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\favicon-16.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e0ab6bc78970" Guid="{DE930FFF-307D-52DB-894E-B81A1B38DD92}" Win64="yes">
+          <File Id="File_web_e0ab6bc78970" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\favicon-192.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_c4cbc45f857a" Guid="{44C9096D-BFD0-5F91-B72D-8E4D6CA2670F}" Win64="yes">
+          <File Id="File_web_c4cbc45f857a" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\favicon-32.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_84d50106b5be" Guid="{502573EF-9D1C-5030-BFE6-6F29EC44098A}" Win64="yes">
+          <File Id="File_web_84d50106b5be" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\favicon-64.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e3536225377d" Guid="{FB561AA7-AEB0-5D65-83B9-BB049F84A551}" Win64="yes">
+          <File Id="File_web_e3536225377d" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\favicon.ico" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_aa4b2a5c4d88" Guid="{C35A72DC-C158-5366-9595-36073AD63831}" Win64="yes">
+          <File Id="File_web_aa4b2a5c4d88" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\osc-icon-16.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_137fb3ccb2da" Guid="{2266CA47-0126-542D-B790-3ADFDA6F7652}" Win64="yes">
+          <File Id="File_web_137fb3ccb2da" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\osc-icon-192.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_47baabb7b037" Guid="{A543534B-C12E-503A-B724-A42912E4F88A}" Win64="yes">
+          <File Id="File_web_47baabb7b037" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\osc-icon-32.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_1e20dcf8e8ba" Guid="{8E544E98-1746-50A3-9EFD-3F12EC187DCA}" Win64="yes">
+          <File Id="File_web_1e20dcf8e8ba" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\osc-icon-512.png" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_d1d4e64abf48" Guid="{4090CA42-2FD3-5FE5-AE2F-76C8C1FD815A}" Win64="yes">
+          <File Id="File_web_d1d4e64abf48" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\icons\osc-icon-64.png" KeyPath="yes" />
+        </Component>
+          </Directory>
+        <Component Id="Cmp_File_web_7831ef1d74f9" Guid="{BD83AB2F-EA31-599E-AC1F-C0BCAEC78F32}" Win64="yes">
+          <File Id="File_web_7831ef1d74f9" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\admin.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_86e17930082f" Guid="{410246DC-3DC4-59D4-B491-5E0303D37111}" Win64="yes">
+          <File Id="File_web_86e17930082f" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\app.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_38af3fa0b148" Guid="{7826278D-5A42-52C4-93AD-EC91563B822E}" Win64="yes">
+          <File Id="File_web_38af3fa0b148" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\index.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_c78922ba85b3" Guid="{A61163ED-02B2-5F0E-AA35-59DF52549317}" Win64="yes">
+          <File Id="File_web_c78922ba85b3" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\assets\style.css" KeyPath="yes" />
+        </Component>
+          </Directory>
+          <Directory Id="WebDir_compat" Name="compat">
+        <Component Id="Cmp_File_web_c833eeac6f00" Guid="{EEF7B35C-9264-5F7E-82E2-6986B3C6A6D7}" Win64="yes">
+          <File Id="File_web_c833eeac6f00" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\admin.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_db06c84b4c92" Guid="{128C5CB3-A274-574A-9EF3-9C7D6B3EAA68}" Win64="yes">
+          <File Id="File_web_db06c84b4c92" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\browse.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_56a9c0d69e37" Guid="{CEABCF83-7695-5B38-AA7B-8195283D1A60}" Win64="yes">
+          <File Id="File_web_56a9c0d69e37" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\compat.css" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_bdc641ddd216" Guid="{8E1A5C2A-56DD-5FC9-A7FB-CBCF37DEE831}" Win64="yes">
+          <File Id="File_web_bdc641ddd216" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\compat.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_6af9f8125765" Guid="{508590A8-DEE7-53AC-ABFB-F210A2BE9219}" Win64="yes">
+          <File Id="File_web_6af9f8125765" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\compat.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_bd0ffd32bf76" Guid="{D8A03624-4DEC-5EDF-87F8-F41487D3CE77}" Win64="yes">
+          <File Id="File_web_bd0ffd32bf76" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\driver-i18n.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_49188d7ddffd" Guid="{C895F79D-16CC-5FF7-A6D9-01ADB6B4ECFA}" Win64="yes">
+          <File Id="File_web_49188d7ddffd" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\entry.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_423f60550384" Guid="{C16FF5ED-9B32-5239-A66D-9BC00BE86C55}" Win64="yes">
+          <File Id="File_web_423f60550384" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\img-test.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_f468a861dd99" Guid="{7DBE12C6-FF3E-5223-B706-36DF396B2496}" Win64="yes">
+          <File Id="File_web_f468a861dd99" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\img-test2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_46f4bc293382" Guid="{D4612F0F-683B-5111-9AA2-00682A602F34}" Win64="yes">
+          <File Id="File_web_46f4bc293382" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\index.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_88e888734627" Guid="{5FC8286B-162F-5743-A7C2-0554494BD785}" Win64="yes">
+          <File Id="File_web_88e888734627" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\md_test.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_b3f17a05ffe1" Guid="{0F304035-2412-57FD-A51A-F885E5949B91}" Win64="yes">
+          <File Id="File_web_b3f17a05ffe1" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\mobile.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_4f90394ba2f3" Guid="{210140BF-05DD-5671-AAFE-C61761A67D59}" Win64="yes">
+          <File Id="File_web_4f90394ba2f3" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\preview.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_1662d84090fc" Guid="{2E0D6854-F284-5A0C-9AF2-3B6B617E2FC8}" Win64="yes">
+          <File Id="File_web_1662d84090fc" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\s1.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_4235d871df12" Guid="{87518060-86F0-577C-A1F2-4149BD7C758C}" Win64="yes">
+          <File Id="File_web_4235d871df12" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\s2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_b7b0def0e62f" Guid="{2DCD8FFB-A7E1-510E-AD63-9E3C573ECAFF}" Win64="yes">
+          <File Id="File_web_b7b0def0e62f" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\s3.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_f0a65ec0308a" Guid="{8AA7CBB6-F43F-51CA-9616-C7602856B6D3}" Win64="yes">
+          <File Id="File_web_f0a65ec0308a" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\search.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_09c00d301574" Guid="{04566937-1FAA-52CA-8DA6-E1A298CC7D2E}" Win64="yes">
+          <File Id="File_web_09c00d301574" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\stress.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_73935bb44554" Guid="{DF502B1C-CB34-5E90-AA67-C18548D1BD11}" Win64="yes">
+          <File Id="File_web_73935bb44554" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\stress2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_987e79a512aa" Guid="{7CEFD88C-D34D-5CCA-A363-620599A36C93}" Win64="yes">
+          <File Id="File_web_987e79a512aa" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\stress3.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_4d3d411729b5" Guid="{DD52BA55-8385-5600-B733-2DA57FCED850}" Win64="yes">
+          <File Id="File_web_4d3d411729b5" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\stress4.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_9b380aa936f5" Guid="{B7F8D94C-92C1-51C7-800B-59419981B284}" Win64="yes">
+          <File Id="File_web_9b380aa936f5" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\stress5.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e47bdd76b3a1" Guid="{A80FA21B-D301-54FD-B366-3E96382204B1}" Win64="yes">
+          <File Id="File_web_e47bdd76b3a1" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\t1.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_dfd7ca1f6a59" Guid="{9713FC66-7DC6-5B70-8608-028C1F14CC51}" Win64="yes">
+          <File Id="File_web_dfd7ca1f6a59" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\t2.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_03275a3597d8" Guid="{400FD575-6FCE-5082-8D31-33904D4EAD6B}" Win64="yes">
+          <File Id="File_web_03275a3597d8" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\t3.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_1de384ef6cb0" Guid="{56F42F8B-D3BD-5EAD-B69C-A5B65C548F95}" Win64="yes">
+          <File Id="File_web_1de384ef6cb0" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\t4.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_fec1c8d397a3" Guid="{D0945175-555C-52DC-AD5D-BAD3ECBEF479}" Win64="yes">
+          <File Id="File_web_fec1c8d397a3" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\t5.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_4bb8bee7fe13" Guid="{A72A633F-9A03-5059-8066-A1A2AD925685}" Win64="yes">
+          <File Id="File_web_4bb8bee7fe13" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\t6.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_eadfa9bbb73a" Guid="{681441DF-0093-564E-ADE4-C8A4AB2BABA2}" Win64="yes">
+          <File Id="File_web_eadfa9bbb73a" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\compat\upload.html" KeyPath="yes" />
+        </Component>
+          </Directory>
+          <Directory Id="WebDir_vendor" Name="vendor">
+          <Directory Id="WebDir_vendor_highlight" Name="highlight">
+          <Directory Id="WebDir_vendor_highlight_languages" Name="languages">
+        <Component Id="Cmp_File_web_68c3116011cd" Guid="{A98CFE82-8241-5441-8FFD-60E2B360B314}" Win64="yes">
+          <File Id="File_web_68c3116011cd" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\bash.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_19d5f1304d98" Guid="{BC7EACE4-76D1-54EE-ABF2-782CA9A79F3F}" Win64="yes">
+          <File Id="File_web_19d5f1304d98" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\c.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_07f6d614133c" Guid="{90767980-DE9C-58D2-AC82-A9E1EB8C14FD}" Win64="yes">
+          <File Id="File_web_07f6d614133c" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\cpp.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_eedf18a704a1" Guid="{EBAC2A92-2686-59C6-A456-A25181B86356}" Win64="yes">
+          <File Id="File_web_eedf18a704a1" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\css.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_2425f27663d7" Guid="{AD301E32-AE97-55C4-902A-D03D0991B951}" Win64="yes">
+          <File Id="File_web_2425f27663d7" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\dos.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_812b0983b66e" Guid="{92136250-B573-5A6B-AE66-A35B611D3083}" Win64="yes">
+          <File Id="File_web_812b0983b66e" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\go.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_b05dd5733d35" Guid="{0657CB5F-ED55-55A6-A687-425F3BC585B6}" Win64="yes">
+          <File Id="File_web_b05dd5733d35" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\ini.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_eefa34093dda" Guid="{E94E4E69-B775-56F6-A9FC-70B1623A0ABA}" Win64="yes">
+          <File Id="File_web_eefa34093dda" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\java.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_3ffff32a340c" Guid="{67CFA020-25D9-5965-B886-FB0150DB5F6A}" Win64="yes">
+          <File Id="File_web_3ffff32a340c" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\javascript.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_51d459e1e0a7" Guid="{FC53B3AB-4298-5A83-9FB1-0E710A442E7D}" Win64="yes">
+          <File Id="File_web_51d459e1e0a7" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\json.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_006f15ce1148" Guid="{96DFB7C3-23F8-5E73-9603-265F4480A12B}" Win64="yes">
+          <File Id="File_web_006f15ce1148" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\markdown.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_b94eb46dd327" Guid="{E9269CD3-F74F-5BF6-9B84-87149766D22F}" Win64="yes">
+          <File Id="File_web_b94eb46dd327" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\powershell.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_fe530c58f376" Guid="{EEC62360-EEA7-51BA-81A8-CA15E1E4D93D}" Win64="yes">
+          <File Id="File_web_fe530c58f376" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\python.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_7300bf2b8089" Guid="{8F79FDEC-B7EF-5A4F-AD6A-FEF453903312}" Win64="yes">
+          <File Id="File_web_7300bf2b8089" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\rust.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_04b0ef919ff2" Guid="{09E41B31-8B12-5BB6-89C2-9D1763AA0322}" Win64="yes">
+          <File Id="File_web_04b0ef919ff2" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\sql.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_28eb36137b84" Guid="{202F85CA-B448-5EC6-B2DD-82B4D5CAB015}" Win64="yes">
+          <File Id="File_web_28eb36137b84" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\typescript.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_faf158d7efda" Guid="{1002C34F-B443-5FB0-BE17-8F2FCC6DD04B}" Win64="yes">
+          <File Id="File_web_faf158d7efda" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\xml.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_2d14799c10eb" Guid="{70DBF464-B88E-5310-A402-E1236547C7B5}" Win64="yes">
+          <File Id="File_web_2d14799c10eb" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\languages\yaml.min.js" KeyPath="yes" />
+        </Component>
+          </Directory>
+        <Component Id="Cmp_File_web_bcae3ddd1c72" Guid="{973B59B7-6045-535B-B538-158BB8BFBDD0}" Win64="yes">
+          <File Id="File_web_bcae3ddd1c72" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\highlight\highlight.min.js" KeyPath="yes" />
+        </Component>
+          </Directory>
+          <Directory Id="WebDir_vendor_pdfjs" Name="pdfjs">
+          <Directory Id="WebDir_vendor_pdfjs__backup_110" Name="_backup_110">
+        <Component Id="Cmp_File_web_c5b59d2b439e" Guid="{1B562E2F-D9DC-5264-8ED9-BA8F22608671}" Win64="yes">
+          <File Id="File_web_c5b59d2b439e" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\pdfjs\_backup_110\LICENSE" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_4c6338deb5f7" Guid="{92D1B6B8-E2E0-5BB2-94F7-585C50796A06}" Win64="yes">
+          <File Id="File_web_4c6338deb5f7" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\pdfjs\_backup_110\pdf.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_654423a25f0b" Guid="{4C250082-498E-5E74-BC56-948243A4893B}" Win64="yes">
+          <File Id="File_web_654423a25f0b" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\pdfjs\_backup_110\pdf.worker.js" KeyPath="yes" />
+        </Component>
+          </Directory>
+        <Component Id="Cmp_File_web_9cabc8433a84" Guid="{33389EBD-51DE-5FF7-AC49-D7319CEC2CAA}" Win64="yes">
+          <File Id="File_web_9cabc8433a84" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\pdfjs\LICENSE" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_b973ddc3be29" Guid="{8C4C87CA-9381-525C-9BA5-58AC0EF90364}" Win64="yes">
+          <File Id="File_web_b973ddc3be29" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\pdfjs\pdf.min.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e3e1364cc187" Guid="{911073ED-B978-534A-A62F-B6D901CC0A50}" Win64="yes">
+          <File Id="File_web_e3e1364cc187" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\vendor\pdfjs\pdf.worker.min.js" KeyPath="yes" />
+        </Component>
+          </Directory>
+          </Directory>
+        <Component Id="Cmp_File_web_7e8a7af6d517" Guid="{4A9BA26C-C984-5AC7-A13F-0A9F85F44AE2}" Win64="yes">
+          <File Id="File_web_7e8a7af6d517" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\admin.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_e1f8701ac457" Guid="{7CD24C6D-9AFA-551C-AEDF-105E372D1032}" Win64="yes">
+          <File Id="File_web_e1f8701ac457" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\app.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_49767019a2fe" Guid="{E93B1DF6-A105-5571-96B7-4B411FCF42BA}" Win64="yes">
+          <File Id="File_web_49767019a2fe" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\index.html" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_9ac787e78bff" Guid="{E14E298A-3EAB-5E61-AF46-04DA1926CAAB}" Win64="yes">
+          <File Id="File_web_9ac787e78bff" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\labels.js" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_0c4cb7b4432a" Guid="{56B0B95D-7255-5FE8-9EE6-A22AC24FDAF5}" Win64="yes">
+          <File Id="File_web_0c4cb7b4432a" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\site-content.json" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_web_05a24b77da9f" Guid="{B84AF527-0BC7-5F92-AE3E-B837081C40A2}" Win64="yes">
+          <File Id="File_web_05a24b77da9f" Source="[source-root]\osc-desktop\build\msi_payload_x64\web\style.css" KeyPath="yes" />
+        </Component>
+
+          </Directory>
+        <Component Id="DesktopShortcut" Guid="{6A788A8D-5D40-5CA1-897A-8E6E2FE6B31F}" Win64="yes">
+          <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="OpenStarCloud"
+                    Target="[INSTALLFOLDER]OpenStarCloud.exe" WorkingDirectory="INSTALLFOLDER"
+                    Icon="AppIcon" Description="OpenStarCloud Desktop" />
+          <RegistryValue Root="HKCU" Key="Software\OpenStarCloud" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+        <Component Id="StartMenuShortcut" Guid="{2AFA76FD-E0D9-5CF7-9196-7E80A6B6BC4D}" Win64="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="OpenStarCloud"
+                    Target="[INSTALLFOLDER]OpenStarCloud.exe" WorkingDirectory="INSTALLFOLDER"
+                    Icon="AppIcon" Description="OpenStarCloud Desktop" />
+          <RegistryValue Root="HKCU" Key="Software\OpenStarCloud" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+
+        </Directory>
+      </Directory>
+      <Directory Id="DesktopFolder" />
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+    <DirectoryRef Id="INSTALLFOLDER">
+        <Component Id="Cmp_File_OpenStarCloud" Guid="{042FF469-52C6-5F4F-AA5B-8B52BDAB6B40}" Win64="yes">
+          <File Id="File_OpenStarCloud" Source="[source-root]\osc-desktop\build\msi_payload_x64\OpenStarCloud.exe" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_ndp40" Guid="{91041FAE-49E5-5705-BEDE-D8A49A804165}" Win64="yes">
+          <File Id="File_ndp40" Source="[source-root]\osc-desktop\build\msi_payload_x64\ndp40.exe" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_README" Guid="{3AA1766D-1127-5454-B90F-DB48D42FD478}" Win64="yes">
+          <File Id="File_README" Source="[source-root]\osc-desktop\build\msi_payload_x64\README.md" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_README_ZH" Guid="{89EEEFEF-7899-5E2D-8943-413C50C10885}" Win64="yes">
+          <File Id="File_README_ZH" Source="[source-root]\osc-desktop\build\msi_payload_x64\README.zh-CN.md" KeyPath="yes" />
+        </Component>
+        <Component Id="Cmp_File_app_ico" Guid="{6F35A5C9-5E68-5044-8F1C-B8DD1E691A23}" Win64="yes">
+          <File Id="File_app_ico" Source="[source-root]\osc-desktop\build\msi_payload_x64\app.ico" KeyPath="yes" />
+        </Component>
+
+    </DirectoryRef>
+    <DirectoryRef Id="BackendBinDir">
+        <Component Id="Cmp_File_backend" Guid="{D1AD3E0A-E59E-5885-B3F5-B53CAB292402}" Win64="yes">
+          <File Id="File_backend" Source="[source-root]\osc-desktop\build\msi_payload_x64\backend\bin\openlist.exe" KeyPath="yes" />
+        </Component>
+
+    </DirectoryRef>
+    <Feature Id="MainFeature" Title="OpenStarCloud Desktop" Level="1" Display="expand">
+      <ComponentRef Id="Cmp_File_OpenStarCloud" />
+      <ComponentRef Id="Cmp_File_ndp40" />
+      <ComponentRef Id="Cmp_File_README" />
+      <ComponentRef Id="Cmp_File_README_ZH" />
+      <ComponentRef Id="Cmp_File_app_ico" />
+      <ComponentRef Id="Cmp_File_backend" />
+      <ComponentRef Id="Cmp_File_web_fe3a0e3aabd0" />
+      <ComponentRef Id="Cmp_File_web_74ff2c5013e0" />
+      <ComponentRef Id="Cmp_File_web_85fcdf5fa2bc" />
+      <ComponentRef Id="Cmp_File_web_8e0b04674192" />
+      <ComponentRef Id="Cmp_File_web_519b368c9f0d" />
+      <ComponentRef Id="Cmp_File_web_e552ec2b8467" />
+      <ComponentRef Id="Cmp_File_web_bf5eac4bf560" />
+      <ComponentRef Id="Cmp_File_web_1684b0f02115" />
+      <ComponentRef Id="Cmp_File_web_e3a813afac18" />
+      <ComponentRef Id="Cmp_File_web_04026c15118d" />
+      <ComponentRef Id="Cmp_File_web_d22d1b527d81" />
+      <ComponentRef Id="Cmp_File_web_0b95b8835723" />
+      <ComponentRef Id="Cmp_File_web_0f7e9ee8db22" />
+      <ComponentRef Id="Cmp_File_web_5a785dd57d21" />
+      <ComponentRef Id="Cmp_File_web_8806e6b6b77d" />
+      <ComponentRef Id="Cmp_File_web_6e1874da9778" />
+      <ComponentRef Id="Cmp_File_web_857fab08b173" />
+      <ComponentRef Id="Cmp_File_web_e314127ebce1" />
+      <ComponentRef Id="Cmp_File_web_c1b8faf255ab" />
+      <ComponentRef Id="Cmp_File_web_c8701454bb64" />
+      <ComponentRef Id="Cmp_File_web_ca48eb617592" />
+      <ComponentRef Id="Cmp_File_web_ad8728e142cd" />
+      <ComponentRef Id="Cmp_File_web_da15ba896235" />
+      <ComponentRef Id="Cmp_File_web_1d6d1b137084" />
+      <ComponentRef Id="Cmp_File_web_a3df117ae486" />
+      <ComponentRef Id="Cmp_File_web_44acd3011485" />
+      <ComponentRef Id="Cmp_File_web_8b92f480164f" />
+      <ComponentRef Id="Cmp_File_web_2eafa79dc653" />
+      <ComponentRef Id="Cmp_File_web_e63388ce480b" />
+      <ComponentRef Id="Cmp_File_web_35aba4540aea" />
+      <ComponentRef Id="Cmp_File_web_009fa4dc18bb" />
+      <ComponentRef Id="Cmp_File_web_e0ab6bc78970" />
+      <ComponentRef Id="Cmp_File_web_c4cbc45f857a" />
+      <ComponentRef Id="Cmp_File_web_84d50106b5be" />
+      <ComponentRef Id="Cmp_File_web_e3536225377d" />
+      <ComponentRef Id="Cmp_File_web_aa4b2a5c4d88" />
+      <ComponentRef Id="Cmp_File_web_137fb3ccb2da" />
+      <ComponentRef Id="Cmp_File_web_47baabb7b037" />
+      <ComponentRef Id="Cmp_File_web_1e20dcf8e8ba" />
+      <ComponentRef Id="Cmp_File_web_d1d4e64abf48" />
+      <ComponentRef Id="Cmp_File_web_7831ef1d74f9" />
+      <ComponentRef Id="Cmp_File_web_86e17930082f" />
+      <ComponentRef Id="Cmp_File_web_38af3fa0b148" />
+      <ComponentRef Id="Cmp_File_web_c78922ba85b3" />
+      <ComponentRef Id="Cmp_File_web_c833eeac6f00" />
+      <ComponentRef Id="Cmp_File_web_db06c84b4c92" />
+      <ComponentRef Id="Cmp_File_web_56a9c0d69e37" />
+      <ComponentRef Id="Cmp_File_web_bdc641ddd216" />
+      <ComponentRef Id="Cmp_File_web_6af9f8125765" />
+      <ComponentRef Id="Cmp_File_web_bd0ffd32bf76" />
+      <ComponentRef Id="Cmp_File_web_49188d7ddffd" />
+      <ComponentRef Id="Cmp_File_web_423f60550384" />
+      <ComponentRef Id="Cmp_File_web_f468a861dd99" />
+      <ComponentRef Id="Cmp_File_web_46f4bc293382" />
+      <ComponentRef Id="Cmp_File_web_88e888734627" />
+      <ComponentRef Id="Cmp_File_web_b3f17a05ffe1" />
+      <ComponentRef Id="Cmp_File_web_4f90394ba2f3" />
+      <ComponentRef Id="Cmp_File_web_1662d84090fc" />
+      <ComponentRef Id="Cmp_File_web_4235d871df12" />
+      <ComponentRef Id="Cmp_File_web_b7b0def0e62f" />
+      <ComponentRef Id="Cmp_File_web_f0a65ec0308a" />
+      <ComponentRef Id="Cmp_File_web_09c00d301574" />
+      <ComponentRef Id="Cmp_File_web_73935bb44554" />
+      <ComponentRef Id="Cmp_File_web_987e79a512aa" />
+      <ComponentRef Id="Cmp_File_web_4d3d411729b5" />
+      <ComponentRef Id="Cmp_File_web_9b380aa936f5" />
+      <ComponentRef Id="Cmp_File_web_e47bdd76b3a1" />
+      <ComponentRef Id="Cmp_File_web_dfd7ca1f6a59" />
+      <ComponentRef Id="Cmp_File_web_03275a3597d8" />
+      <ComponentRef Id="Cmp_File_web_1de384ef6cb0" />
+      <ComponentRef Id="Cmp_File_web_fec1c8d397a3" />
+      <ComponentRef Id="Cmp_File_web_4bb8bee7fe13" />
+      <ComponentRef Id="Cmp_File_web_eadfa9bbb73a" />
+      <ComponentRef Id="Cmp_File_web_68c3116011cd" />
+      <ComponentRef Id="Cmp_File_web_19d5f1304d98" />
+      <ComponentRef Id="Cmp_File_web_07f6d614133c" />
+      <ComponentRef Id="Cmp_File_web_eedf18a704a1" />
+      <ComponentRef Id="Cmp_File_web_2425f27663d7" />
+      <ComponentRef Id="Cmp_File_web_812b0983b66e" />
+      <ComponentRef Id="Cmp_File_web_b05dd5733d35" />
+      <ComponentRef Id="Cmp_File_web_eefa34093dda" />
+      <ComponentRef Id="Cmp_File_web_3ffff32a340c" />
+      <ComponentRef Id="Cmp_File_web_51d459e1e0a7" />
+      <ComponentRef Id="Cmp_File_web_006f15ce1148" />
+      <ComponentRef Id="Cmp_File_web_b94eb46dd327" />
+      <ComponentRef Id="Cmp_File_web_fe530c58f376" />
+      <ComponentRef Id="Cmp_File_web_7300bf2b8089" />
+      <ComponentRef Id="Cmp_File_web_04b0ef919ff2" />
+      <ComponentRef Id="Cmp_File_web_28eb36137b84" />
+      <ComponentRef Id="Cmp_File_web_faf158d7efda" />
+      <ComponentRef Id="Cmp_File_web_2d14799c10eb" />
+      <ComponentRef Id="Cmp_File_web_bcae3ddd1c72" />
+      <ComponentRef Id="Cmp_File_web_c5b59d2b439e" />
+      <ComponentRef Id="Cmp_File_web_4c6338deb5f7" />
+      <ComponentRef Id="Cmp_File_web_654423a25f0b" />
+      <ComponentRef Id="Cmp_File_web_9cabc8433a84" />
+      <ComponentRef Id="Cmp_File_web_b973ddc3be29" />
+      <ComponentRef Id="Cmp_File_web_e3e1364cc187" />
+      <ComponentRef Id="Cmp_File_web_7e8a7af6d517" />
+      <ComponentRef Id="Cmp_File_web_e1f8701ac457" />
+      <ComponentRef Id="Cmp_File_web_49767019a2fe" />
+      <ComponentRef Id="Cmp_File_web_9ac787e78bff" />
+      <ComponentRef Id="Cmp_File_web_0c4cb7b4432a" />
+      <ComponentRef Id="Cmp_File_web_05a24b77da9f" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+    <Icon Id="AppIcon" SourceFile="[source-root]\osc-desktop\build\msi_payload_x64\app.ico" />
+    <WixVariable Id="WixUILicenseRtf" Value="[source-root]\osc-desktop\installer\License.rtf" />
+    <UIRef Id="WixUI_InstallDir" />
+    <CustomAction Id="InstallNetFx" Directory="INSTALLFOLDER"
+                  ExeCommand='"[SystemFolder]cmd.exe" /c ""[INSTALLFOLDER]ndp40.exe" /q /norestart &amp; exit /b 0"'
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="DelFwOld" Directory="INSTALLFOLDER"
+                  ExeCommand='"[SystemFolder]netsh.exe" advfirewall firewall delete rule name="OpenStarCloud"' Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="AddFw" Directory="INSTALLFOLDER"
+                  ExeCommand='"[SystemFolder]netsh.exe" advfirewall firewall add rule name="OpenStarCloud" dir=in action=allow program="[INSTALLFOLDER]backend\bin\openlist.exe" enable=yes profile=any' Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="DelFw" Directory="INSTALLFOLDER"
+                  ExeCommand='"[SystemFolder]netsh.exe" advfirewall firewall delete rule name="OpenStarCloud"' Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="SetHkcuRun" Script="vbscript" Execute="immediate" Impersonate="yes" Return="ignore">
+      <![CDATA[
+Set sh = CreateObject("WScript.Shell")
+sh.RegWrite "HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OpenStarCloud", Chr(34) & Session.Property("INSTALLFOLDER") & "OpenStarCloud.exe" & Chr(34) & " --minimized", "REG_SZ"
+]]>
+    </CustomAction>
+    <CustomAction Id="RemoveHkcuRun" Script="vbscript" Execute="immediate" Impersonate="yes" Return="ignore">
+      <![CDATA[
+Set sh = CreateObject("WScript.Shell")
+sh.RegDelete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OpenStarCloud"
+]]>
+    </CustomAction>
+    <InstallExecuteSequence>
+      <Custom Action="InstallNetFx" After="InstallFiles">NOT NETFRAMEWORK45</Custom>
+      <Custom Action="DelFwOld" After="InstallNetFx">NOT REMOVE</Custom>
+      <Custom Action="AddFw" After="DelFwOld">NOT REMOVE</Custom>
+      <Custom Action="SetHkcuRun" After="InstallFinalize">NOT REMOVE</Custom>
+      <Custom Action="DelFw" Before="RemoveFiles">REMOVE~="ALL"</Custom>
+      <Custom Action="RemoveHkcuRun" After="InstallFinalize">REMOVE~="ALL"</Custom>
+    </InstallExecuteSequence>
+    <Condition Message="This system is too old (older than Windows 7 SP1). Please use the compatible installer package.">VersionNT &gt;= 601 AND (OSC_BUILD_NUMBER &gt;= 7601 OR VersionNT &gt; 601 OR ServicePackLevel &gt;= 1)</Condition>
+  </Product>
+</Wix>
